@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { Button, Input } from '../components';
-import { theme } from '../config';
+import { COLORS, SPACING, FONTS } from '../config';
 
 const ForgotPasswordScreen = () => {
   const [email, setEmail] = useState('');
@@ -82,32 +82,32 @@ const ForgotPasswordScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.white,
+    backgroundColor: COLORS.white,
   },
   content: {
     flex: 1,
-    padding: theme.spacing.lg,
+    padding: SPACING.lg,
     justifyContent: 'center',
   },
   title: {
-    fontSize: theme.typography.sizes.xxl,
-    fontWeight: theme.typography.weights.bold,
-    color: theme.colors.dark,
+    fontSize: FONTS.sizes.xxl,
+    fontWeight: 'bold',
+    color: COLORS.dark,
     textAlign: 'center',
-    marginBottom: theme.spacing.sm,
+    marginBottom: SPACING.sm,
   },
   subtitle: {
-    fontSize: theme.typography.sizes.md,
-    color: theme.colors.gray,
+    fontSize: FONTS.sizes.md,
+    color: COLORS.text.secondary,
     textAlign: 'center',
-    marginBottom: theme.spacing.xl,
+    marginBottom: SPACING.xl,
     lineHeight: 22,
   },
   form: {
-    gap: theme.spacing.lg,
+    gap: SPACING.lg,
   },
   button: {
-    marginTop: theme.spacing.md,
+    marginTop: SPACING.md,
   },
 });
 
