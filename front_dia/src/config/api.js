@@ -1,0 +1,20 @@
+// API Configuration
+const API_CONFIG = {
+  // Update this to your backend URL
+  // For local development: 'http://localhost:4000' or your machine's IP address
+  // For production: your deployed backend URL
+  BASE_URL: 'http://localhost:4000',
+  API_VERSION: '/api',
+  TIMEOUT: 15000,
+};
+
+export const API_ENDPOINTS = {
+  AUTH: {
+    SIGNUP: '/auth/signup',
+    LOGIN: '/auth/login',
+    ME: '/auth/me',
+  },
+};
+
+export default API_CONFIG;
+
