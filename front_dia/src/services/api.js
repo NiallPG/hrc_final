@@ -74,6 +74,10 @@ export const authAPI = {
   resetPassword: async (data) => {
     return apiClient.post(API_ENDPOINTS.AUTH.RESET_PASSWORD, data);
   },
+  
+  changePassword: async (data) => {
+    return apiClient.post(API_ENDPOINTS.AUTH.CHANGE_PASSWORD, data);
+  },
 };
 
 export default apiClient;

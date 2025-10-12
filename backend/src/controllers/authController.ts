@@ -277,3 +277,66 @@ export const resetPassword = async (req: Request, res: Response): Promise<void> 
     });
   }
 };
+
+// @desc    Change password (authenticated users)
+// @route   POST /api/auth/change-password
+// @access  Private
+export const changePassword = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    const user = (req as any).user; // User from protect middleware
+
+    // Validate input
+    if (!currentPassword || !newPassword) {
+      res.status(400).json({
+        success: false,
+        message: "Please provide current password and new password",
+      });
+      return;
+    }
+
+    if (newPassword.length < 6) {
+      res.status(400).json({
+        success: false,
+        message: "New password must be at least 6 characters long",
+      });
+      return;
+    }
+
+    // Find user with password field
+    const userWithPassword = await User.findById(user._id).select("+password");
+    if (!userWithPassword) {
+      res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+      return;
+    }
+
+    // Verify current password
+    const isCurrentPasswordValid = await userWithPassword.comparePassword(currentPassword);
+    if (!isCurrentPasswordValid) {
+      res.status(400).json({
+        success: false,
+        message: "Current password is incorrect",
+      });
+      return;
+    }
+
+    // Update password
+    userWithPassword.password = newPassword;
+    await userWithPassword.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Password changed successfully",
+    });
+  } catch (error: any) {
+    console.error("Change password error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Error changing password",
+      error: error.message,
+    });
+  }
+};

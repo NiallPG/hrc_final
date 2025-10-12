@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { signup, login, getMe, forgotPassword, resetPassword } from "../controllers/authController";
+import { signup, login, getMe, forgotPassword, resetPassword, changePassword } from "../controllers/authController";
 import { protect } from "../middleware";
 
 const router = Router();
@@ -12,5 +12,6 @@ router.post("/reset-password", resetPassword);
 
 // Protected routes
 router.get("/me", protect, getMe);
+router.post("/change-password", protect, changePassword);
 
 export default router;

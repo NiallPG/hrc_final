@@ -1,10 +1,12 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView, Alert, TouchableOpacity } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useAuth } from '../../context/AuthContext';
 import { COLORS, SPACING, FONTS } from '../../config';
 
 export default function ProfileScreen() {
   const { user, logout } = useAuth();
+  const router = useRouter();
 
   const handleLogout = () => {
     Alert.alert(
@@ -59,6 +61,14 @@ export default function ProfileScreen() {
           
           <TouchableOpacity style={styles.settingItem}>
             <Text style={styles.settingText}>Privacy & Security</Text>
+            <Text style={styles.settingArrow}>›</Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity 
+            style={styles.settingItem}
+            onPress={() => router.push('/change-password')}
+          >
+            <Text style={styles.settingText}>Change Password</Text>
             <Text style={styles.settingArrow}>›</Text>
           </TouchableOpacity>
           

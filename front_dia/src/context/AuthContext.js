@@ -161,6 +161,24 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const changePassword = async (currentPassword, newPassword) => {
+    try {
+      const response = await authAPI.changePassword({ currentPassword, newPassword });
+      
+      if (response.success) {
+        return { success: true, message: response.message };
+      } else {
+        return { success: false, message: response.message || 'Failed to change password' };
+      }
+    } catch (error) {
+      console.error('Change password error:', error);
+      return { 
+        success: false, 
+        message: error.message || 'Failed to change password. Please try again.' 
+      };
+    }
+  };
+
   const value = {
     user,
     isLoading,
@@ -170,6 +188,7 @@ export const AuthProvider = ({ children }) => {
     logout,
     forgotPassword,
     resetPassword,
+    changePassword,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
