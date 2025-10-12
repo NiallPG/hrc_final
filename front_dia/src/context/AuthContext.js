@@ -125,6 +125,42 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const forgotPassword = async (email) => {
+    try {
+      const response = await authAPI.forgotPassword({ email });
+      
+      if (response.success) {
+        return { success: true, message: response.message };
+      } else {
+        return { success: false, message: response.message || 'Failed to send reset email' };
+      }
+    } catch (error) {
+      console.error('Forgot password error:', error);
+      return { 
+        success: false, 
+        message: error.message || 'Failed to send reset email. Please try again.' 
+      };
+    }
+  };
+
+  const resetPassword = async (token, newPassword) => {
+    try {
+      const response = await authAPI.resetPassword({ token, newPassword });
+      
+      if (response.success) {
+        return { success: true, message: response.message };
+      } else {
+        return { success: false, message: response.message || 'Failed to reset password' };
+      }
+    } catch (error) {
+      console.error('Reset password error:', error);
+      return { 
+        success: false, 
+        message: error.message || 'Failed to reset password. Please try again.' 
+      };
+    }
+  };
+
   const value = {
     user,
     isLoading,
@@ -132,6 +168,8 @@ export const AuthProvider = ({ children }) => {
     login,
     signup,
     logout,
+    forgotPassword,
+    resetPassword,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

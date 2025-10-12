@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import jwt, { SignOptions } from "jsonwebtoken";
-import { User } from "../models";
+import crypto from "crypto";
+import { User, PasswordResetToken } from "../models";
 
 // Generate JWT Token
 const generateToken = (userId: string): string => {
@@ -155,6 +156,123 @@ export const getMe = async (req: Request, res: Response): Promise<void> => {
     res.status(500).json({
       success: false,
       message: "Error fetching user",
+      error: error.message,
+    });
+  }
+};
+
+// @desc    Request password reset
+// @route   POST /api/auth/forgot-password
+// @access  Public
+export const forgotPassword = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { email } = req.body;
+
+    // Validate input
+    if (!email) {
+      res.status(400).json({
+        success: false,
+        message: "Please provide an email address",
+      });
+      return;
+    }
+
+    // Check if user exists
+    const user = await User.findOne({ email });
+    if (!user) {
+      // Don't reveal if user exists or not for security
+      res.status(200).json({
+        success: true,
+        message: "If an account with that email exists, a password reset link has been sent",
+      });
+      return;
+    }
+
+    // Generate reset token
+    const resetToken = crypto.randomBytes(32).toString('hex');
+
+    // Save reset token to database
+    await PasswordResetToken.create({
+      email: user.email,
+      token: resetToken,
+    });
+
+    // In a real application, you would send an email here
+    // For now, we'll return the token in the response (for development only)
+    res.status(200).json({
+      success: true,
+      message: "Password reset link has been sent to your email",
+      // TODO: Remove this in production - only for development
+      resetToken: process.env.NODE_ENV === 'development' ? resetToken : undefined,
+    });
+  } catch (error: any) {
+    console.error("Forgot password error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Error processing password reset request",
+      error: error.message,
+    });
+  }
+};
+
+// @desc    Reset password
+// @route   POST /api/auth/reset-password
+// @access  Public
+export const resetPassword = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { token, newPassword } = req.body;
+
+    // Validate input
+    if (!token || !newPassword) {
+      res.status(400).json({
+        success: false,
+        message: "Please provide token and new password",
+      });
+      return;
+    }
+
+    // Find valid reset token
+    const resetTokenDoc = await PasswordResetToken.findOne({
+      token,
+      used: false,
+      expiresAt: { $gt: new Date() },
+    });
+
+    if (!resetTokenDoc) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid or expired reset token",
+      });
+      return;
+    }
+
+    // Find user by email
+    const user = await User.findOne({ email: resetTokenDoc.email });
+    if (!user) {
+      res.status(400).json({
+        success: false,
+        message: "User not found",
+      });
+      return;
+    }
+
+    // Update password
+    user.password = newPassword;
+    await user.save();
+
+    // Mark token as used
+    resetTokenDoc.used = true;
+    await resetTokenDoc.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Password has been reset successfully",
+    });
+  } catch (error: any) {
+    console.error("Reset password error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Error resetting password",
       error: error.message,
     });
   }
