@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Alert, KeyboardAvoidingView, Platform, TouchableOpacity } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useAuth } from '../context/AuthContext';
 import { Button, Input } from '../components';
 import { COLORS, SPACING, FONTS } from '../config';
@@ -10,6 +11,7 @@ const ChangePasswordScreen = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { user, changePassword } = useAuth();
+  const router = useRouter();
 
   const validateForm = () => {
     if (!currentPassword.trim()) {
@@ -76,6 +78,14 @@ const ChangePasswordScreen = () => {
     >
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <View style={styles.content}>
+          {/* Back Button */}
+          <TouchableOpacity 
+            style={styles.backButton}
+            onPress={() => router.push('/home')}
+          >
+            <Text style={styles.backButtonText}>← Back to Home</Text>
+          </TouchableOpacity>
+
           <Text style={styles.title}>Change Password</Text>
           <Text style={styles.subtitle}>
             Update your password to keep your account secure
@@ -149,6 +159,21 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: SPACING.lg,
     paddingTop: SPACING.xxl + 20,
+  },
+  backButton: {
+    alignSelf: 'flex-start',
+    marginBottom: SPACING.lg,
+    paddingVertical: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+    backgroundColor: '#f8f9fa',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+  },
+  backButtonText: {
+    fontSize: FONTS.sizes.md,
+    color: COLORS.primary,
+    fontWeight: '600',
   },
   title: {
     fontSize: FONTS.sizes.xxl,

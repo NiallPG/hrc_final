@@ -22,7 +22,10 @@ export default function ProfileScreen() {
           style: 'destructive',
           onPress: async () => {
             const result = await logout();
-            if (!result.success) {
+            if (result.success) {
+              // Navigate to index page which will redirect to login
+              router.replace('/');
+            } else {
               Alert.alert('Error', 'Failed to logout. Please try again.');
             }
           },
