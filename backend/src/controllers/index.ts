@@ -1,6 +1,5 @@
 // Export all controllers here
-// Example:
-// export { default as UserController } from './UserController';
-// export { default as ProductController } from './ProductController';
+export * as authController from "./authController";
+export * as conversationController from "./conversationController";
 
 export default {};
