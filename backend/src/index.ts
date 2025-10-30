@@ -10,7 +10,7 @@ import routes from "./routes";
 dotenv.config();
 //test
 const app = express();
-const PORT = process.env.PORT || 4000;
+const PORT = parseInt(process.env.PORT || '4000', 10);
 
 // Middleware
 app.use(helmet());
@@ -58,9 +58,10 @@ const startServer = async () => {
     // Connect to MongoDB
     await connectDB();
 
-    app.listen(PORT, () => {
+    app.listen(PORT, '0.0.0.0', () => {
       console.log(`🚀 Server running on port ${PORT}`);
       console.log(`📊 Health check: http://localhost:${PORT}/health`);
+      console.log(`🌐 Network access: http://192.168.1.157:${PORT}/health`);
     });
   } catch (error) {
     console.error("Failed to start server:", error);

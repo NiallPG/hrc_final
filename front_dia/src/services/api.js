@@ -66,6 +66,18 @@ export const authAPI = {
   getMe: async () => {
     return apiClient.get(API_ENDPOINTS.AUTH.ME);
   },
+  
+  forgotPassword: async (data) => {
+    return apiClient.post(API_ENDPOINTS.AUTH.FORGOT_PASSWORD, data);
+  },
+  
+  resetPassword: async (data) => {
+    return apiClient.post(API_ENDPOINTS.AUTH.RESET_PASSWORD, data);
+  },
+  
+  changePassword: async (data) => {
+    return apiClient.post(API_ENDPOINTS.AUTH.CHANGE_PASSWORD, data);
+  },
 };
 
 export default apiClient;

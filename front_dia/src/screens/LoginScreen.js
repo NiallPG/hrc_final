@@ -70,6 +70,10 @@ const LoginScreen = () => {
     router.push('/signup');
   };
 
+  const navigateToForgotPassword = () => {
+    router.push('/forgot-password');
+  };
+
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -129,6 +133,10 @@ const LoginScreen = () => {
               style={styles.loginButton}
             />
 
+            <TouchableOpacity onPress={navigateToForgotPassword} style={styles.forgotPasswordContainer}>
+              <Text style={styles.forgotPasswordText}>Forgot Password?</Text>
+            </TouchableOpacity>
+
             <View style={styles.signupContainer}>
               <Text style={styles.signupText}>Don't have an account? </Text>
               <TouchableOpacity onPress={navigateToSignup}>
@@ -178,6 +186,15 @@ const styles = StyleSheet.create({
   },
   loginButton: {
     marginTop: SPACING.md,
+  },
+  forgotPasswordContainer: {
+    alignItems: 'center',
+    marginTop: SPACING.md,
+  },
+  forgotPasswordText: {
+    fontSize: FONTS.sizes.md,
+    color: COLORS.primary,
+    fontWeight: '600',
   },
   signupContainer: {
     flexDirection: 'row',
