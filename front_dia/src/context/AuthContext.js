@@ -20,34 +20,61 @@ export const AuthProvider = ({ children }) => {
   // Check if user is already logged in on app start
   useEffect(() => {
     checkAuthStatus();
-  }, []);
+
+    // Add a periodic check to detect manual storage clearing
+    // This runs every 2 seconds to detect if storage was manually cleared
+    const storageCheckInterval = setInterval(async () => {
+      const token = await getToken();
+      const savedUser = await getUser();
+      
+      // If we think we're authenticated but storage is empty, logout
+      if (isAuthenticated && (!token || !savedUser)) {
+        console.log('🚨 Storage cleared externally - logging out');
+        setUser(null);
+        setIsAuthenticated(false);
+      }
+    }, 2000);
+
+    return () => clearInterval(storageCheckInterval);
+  }, [isAuthenticated]);
 
   const checkAuthStatus = async () => {
     try {
+      console.log('=== CHECKING AUTH STATUS ===');
       setIsLoading(true);
       const token = await getToken();
       const savedUser = await getUser();
 
+      console.log('Token from storage:', token ? 'EXISTS' : 'NONE');
+      console.log('User from storage:', savedUser ? savedUser.email : 'NONE');
+
       if (token && savedUser) {
         // Verify token is still valid by calling /me endpoint
         try {
+          console.log('Verifying token with backend...');
           const response = await authAPI.getMe();
           if (response.success) {
+            console.log('Token valid, user authenticated');
             setUser(response.data.user);
             setIsAuthenticated(true);
           } else {
+            console.log('Token invalid, clearing auth data');
             // Token invalid, clear auth data
             await clearAuthData();
             setUser(null);
             setIsAuthenticated(false);
           }
         } catch (error) {
+          console.log('Token verification failed, clearing auth data');
           // Token invalid or network error
           await clearAuthData();
           setUser(null);
           setIsAuthenticated(false);
         }
+      } else {
+        console.log('No token or user found, user not authenticated');
       }
+      console.log('=== AUTH CHECK COMPLETED ===');
     } catch (error) {
       console.error('Error checking auth status:', error);
       setUser(null);
@@ -59,19 +86,25 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (email, password) => {
     try {
+      console.log('=== LOGIN STARTED ===');
       const response = await authAPI.login({ email, password });
       
       if (response.success) {
         const { user, token } = response.data;
+        console.log('Login successful, saving token and user...');
         
         // Save token and user data
-        await saveToken(token);
-        await saveUser(user);
+        const tokenSaved = await saveToken(token);
+        const userSaved = await saveUser(user);
+        
+        console.log('Token saved:', tokenSaved);
+        console.log('User saved:', userSaved);
         
         // Update state
         setUser(user);
         setIsAuthenticated(true);
         
+        console.log('=== LOGIN COMPLETED ===');
         return { success: true, message: response.message };
       } else {
         return { success: false, message: response.message || 'Login failed' };
@@ -87,19 +120,25 @@ export const AuthProvider = ({ children }) => {
 
   const signup = async (name, email, password) => {
     try {
+      console.log('=== SIGNUP STARTED ===');
       const response = await authAPI.signup({ name, email, password });
       
       if (response.success) {
         const { user, token } = response.data;
+        console.log('Signup successful, saving token and user...');
         
         // Save token and user data
-        await saveToken(token);
-        await saveUser(user);
+        const tokenSaved = await saveToken(token);
+        const userSaved = await saveUser(user);
+        
+        console.log('Token saved:', tokenSaved);
+        console.log('User saved:', userSaved);
         
         // Update state
         setUser(user);
         setIsAuthenticated(true);
         
+        console.log('=== SIGNUP COMPLETED ===');
         return { success: true, message: response.message };
       } else {
         return { success: false, message: response.message || 'Signup failed' };
@@ -115,12 +154,23 @@ export const AuthProvider = ({ children }) => {
 
   const logout = async () => {
     try {
-      await clearAuthData();
+      console.log('=== LOGOUT STARTED ===');
+      
+      // Clear auth data from storage
+      const clearResult = await clearAuthData();
+      console.log('Clear auth data result:', clearResult);
+      
+      // Clear state
       setUser(null);
       setIsAuthenticated(false);
+      
+      console.log('=== LOGOUT COMPLETED ===');
       return { success: true };
     } catch (error) {
       console.error('Logout error:', error);
+      // Even if there's an error, try to clear the state
+      setUser(null);
+      setIsAuthenticated(false);
       return { success: false, message: 'Logout failed' };
     }
   };
@@ -179,6 +229,11 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const refreshAuthStatus = async () => {
+    console.log('🔄 Manually refreshing auth status...');
+    await checkAuthStatus();
+  };
+
   const value = {
     user,
     isLoading,
@@ -189,6 +244,7 @@ export const AuthProvider = ({ children }) => {
     forgotPassword,
     resetPassword,
     changePassword,
+    refreshAuthStatus,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

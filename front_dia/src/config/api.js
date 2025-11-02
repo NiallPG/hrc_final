@@ -17,6 +17,14 @@ export const API_ENDPOINTS = {
     RESET_PASSWORD: '/auth/reset-password',
     CHANGE_PASSWORD: '/auth/change-password',
   },
+  CONVERSATIONS: {
+    BASE: '/conversations',
+    START: (id) => `/conversations/${id}/start`,
+    RESPOND: (id) => `/conversations/${id}/respond`,
+    FEEDBACK: (id) => `/conversations/${id}/feedback`,
+    COMPLETE: (id) => `/conversations/${id}/complete`,
+    BY_ID: (id) => `/conversations/${id}`,
+  },
 };
 
 export default API_CONFIG;

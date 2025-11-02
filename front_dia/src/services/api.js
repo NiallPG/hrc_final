@@ -17,10 +17,14 @@ apiClient.interceptors.request.use(
     const token = await getToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+      console.log('✅ Token added to request:', config.url);
+    } else {
+      console.warn('⚠️ No token found for request:', config.url);
     }
     return config;
   },
   (error) => {
+    console.error('❌ Request interceptor error:', error);
     return Promise.reject(error);
   }
 );
@@ -32,6 +36,16 @@ apiClient.interceptors.response.use(
     if (error.response) {
       // Server responded with error
       const errorMessage = error.response.data?.message || 'An error occurred';
+      
+      // Log 401 errors specifically
+      if (error.response.status === 401) {
+        console.error('🔒 Authentication Error (401):', {
+          url: error.config?.url,
+          message: errorMessage,
+          hasAuthHeader: !!error.config?.headers?.Authorization
+        });
+      }
+      
       return Promise.reject({
         message: errorMessage,
         status: error.response.status,
@@ -77,6 +91,46 @@ export const authAPI = {
   
   changePassword: async (data) => {
     return apiClient.post(API_ENDPOINTS.AUTH.CHANGE_PASSWORD, data);
+  },
+};
+
+// Conversation API methods
+export const conversationAPI = {
+  create: async (data) => {
+    return apiClient.post(API_ENDPOINTS.CONVERSATIONS.BASE, data);
+  },
+  
+  getAll: async () => {
+    return apiClient.get(API_ENDPOINTS.CONVERSATIONS.BASE);
+  },
+  
+  getById: async (id) => {
+    return apiClient.get(API_ENDPOINTS.CONVERSATIONS.BY_ID(id));
+  },
+  
+  start: async (id) => {
+    return apiClient.post(API_ENDPOINTS.CONVERSATIONS.START(id));
+  },
+  
+  respond: async (id, message, isCustomMessage = false) => {
+    return apiClient.post(API_ENDPOINTS.CONVERSATIONS.RESPOND(id), {
+      message,
+      isCustomMessage,
+    });
+  },
+  
+  getFeedback: async (id, message) => {
+    return apiClient.post(API_ENDPOINTS.CONVERSATIONS.FEEDBACK(id), {
+      message,
+    });
+  },
+  
+  complete: async (id) => {
+    return apiClient.patch(API_ENDPOINTS.CONVERSATIONS.COMPLETE(id));
+  },
+  
+  delete: async (id) => {
+    return apiClient.delete(API_ENDPOINTS.CONVERSATIONS.BY_ID(id));
   },
 };
 

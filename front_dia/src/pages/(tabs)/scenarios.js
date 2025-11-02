@@ -1,26 +1,334 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
-import { COLORS, SPACING, FONTS } from '../../config';
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Alert,
+  ActivityIndicator,
+  RefreshControl,
+} from 'react-native';
+import { useRouter } from 'expo-router';
+import { COLORS, SPACING, FONTS, BORDER_RADIUS, SHADOWS } from '../../config';
+import { ScenarioCreationModal, DebugAuthButtons } from '../../components';
+import { conversationAPI } from '../../services/api';
+import { useAuth } from '../../context';
 
 export default function ScenariosScreen() {
-  return (
-    <ScrollView style={styles.container}>
-      <View style={styles.content}>
-        <Text style={styles.title}>Practice Scenarios</Text>
-        <Text style={styles.subtitle}>Choose a workplace conversation to practice</Text>
-        
-        <View style={styles.placeholder}>
-          <Text style={styles.placeholderText}>
-            This page will enable users to:
-          </Text>
-          <Text style={styles.bulletPoint}>• Browse workplace scenario categories (e.g., Requesting a Raise, Addressing Missed Deadlines, Conflict Resolution)</Text>
-          <Text style={styles.bulletPoint}>• Select a specific scenario to practice</Text>
-          <Text style={styles.bulletPoint}>• Access guided conversation flow with AI suggestions</Text>
-          <Text style={styles.bulletPoint}>• Practice dialogues in a safe, simulated environment</Text>
-          <Text style={styles.bulletPoint}>• Get real-time AI feedback and alternative phrasing suggestions</Text>
-        </View>
+  const router = useRouter();
+  const { user, isAuthenticated } = useAuth();
+  const [modalVisible, setModalVisible] = useState(false);
+  const [scenarios, setScenarios] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  // Debug: Log auth status
+  useEffect(() => {
+    console.log('📋 Scenarios Screen - Auth Status:', {
+      isAuthenticated,
+      hasUser: !!user,
+      userEmail: user?.email
+    });
+  }, [isAuthenticated, user]);
+
+  // Predefined scenario templates
+  const templates = [
+    {
+      title: 'Request a Raise',
+      icon: '💰',
+      description: 'Practice asking for a salary increase',
+      context: {
+        place: 'Manager\'s office',
+        person: 'Your Manager',
+        personRole: 'Direct Supervisor',
+        reason: 'You have been exceeding targets and taking on additional responsibilities',
+        goal: 'Negotiate a fair salary increase or promotion',
+      },
+    },
+    {
+      title: 'Address Missed Deadline',
+      icon: '📅',
+      description: 'Handle a difficult conversation about delays',
+      context: {
+        place: 'Conference room',
+        person: 'Project Manager',
+        personRole: 'Team Lead',
+        reason: 'A project deadline was missed due to unforeseen challenges',
+        goal: 'Explain the situation professionally and propose a solution',
+      },
+    },
+    {
+      title: 'Conflict Resolution',
+      icon: '🤝',
+      description: 'Resolve a disagreement with a colleague',
+      context: {
+        place: 'Office common area',
+        person: 'Team Member',
+        personRole: 'Colleague',
+        reason: 'There has been a misunderstanding affecting team collaboration',
+        goal: 'Clear the air and restore a positive working relationship',
+      },
+    },
+    {
+      title: 'Feedback Discussion',
+      icon: '📊',
+      description: 'Receive and respond to performance feedback',
+      context: {
+        place: 'Manager\'s office',
+        person: 'Your Manager',
+        personRole: 'Supervisor',
+        reason: 'Quarterly performance review meeting',
+        goal: 'Understand feedback and discuss growth opportunities',
+      },
+    },
+  ];
+
+  useEffect(() => {
+    loadScenarios();
+  }, []);
+
+  const loadScenarios = async () => {
+    try {
+      setLoading(true);
+      const response = await conversationAPI.getAll();
+      if (response.success) {
+        setScenarios(response.data || []);
+      }
+    } catch (error) {
+      console.error('Error loading scenarios:', error);
+      Alert.alert('Error', 'Failed to load scenarios');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await loadScenarios();
+    setRefreshing(false);
+  }, []);
+
+  const handleCreateScenario = async (data) => {
+    try {
+      console.log('🔄 Creating scenario...', { isAuthenticated, hasUser: !!user });
+      const response = await conversationAPI.create(data);
+      if (response.success) {
+        // Navigate to the conversation screen
+        router.push(`/conversation/${response.data._id}`);
+      }
+    } catch (error) {
+      console.error('❌ Failed to create scenario:', error);
+      
+      // Provide specific error message for 401
+      if (error.status === 401) {
+        Alert.alert(
+          'Authentication Required',
+          'Your session has expired. Please log out and log in again.',
+          [
+            { text: 'OK' },
+            { text: 'Go to Profile', onPress: () => router.push('/(tabs)/profile') }
+          ]
+        );
+      }
+      throw error; // Let modal handle the error
+    }
+  };
+
+  const handleTemplateSelect = async (template) => {
+    Alert.alert(
+      template.title,
+      template.description,
+      [
+        {
+          text: 'Customize',
+          onPress: () => setModalVisible(true),
+        },
+        {
+          text: 'Start Now',
+          onPress: async () => {
+            try {
+              const response = await conversationAPI.create({
+                title: template.title,
+                context: template.context,
+              });
+              if (response.success) {
+                router.push(`/conversation/${response.data._id}`);
+              }
+            } catch (error) {
+              Alert.alert('Error', error.message || 'Failed to create scenario');
+            }
+          },
+        },
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+      ]
+    );
+  };
+
+  const handleScenarioPress = (scenario) => {
+    router.push(`/conversation/${scenario._id}`);
+  };
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case 'completed':
+        return COLORS.success;
+      case 'active':
+        return COLORS.primary;
+      default:
+        return COLORS.text.secondary;
+    }
+  };
+
+  const getStatusText = (status) => {
+    switch (status) {
+      case 'completed':
+        return '✓ Completed';
+      case 'active':
+        return '▶ In Progress';
+      default:
+        return '• Draft';
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color={COLORS.primary} />
+        <Text style={styles.loadingText}>Loading scenarios...</Text>
       </View>
-    </ScrollView>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />
+        }
+      >
+        {/* Header */}
+        <View style={styles.header}>
+          <View style={styles.headerLeft}>
+            <Text style={styles.title}>Practice Scenarios</Text>
+            <Text style={styles.subtitle}>Build confidence through practice</Text>
+          </View>
+          <TouchableOpacity
+            style={styles.createButton}
+            onPress={() => setModalVisible(true)}
+          >
+            <Text style={styles.createButtonText}>+ New</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Temporary Debug Tools - Remove after fixing auth 
+        <DebugAuthButtons /> */}
+
+        {/* Templates Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>🎯 Quick Start Templates</Text>
+          <Text style={styles.sectionDescription}>
+            Choose from common workplace scenarios
+          </Text>
+          <View style={styles.templatesGrid}>
+            {templates.map((template, index) => (
+              <TouchableOpacity
+                key={index}
+                style={styles.templateCard}
+                onPress={() => handleTemplateSelect(template)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.templateIcon}>{template.icon}</Text>
+                <Text style={styles.templateTitle}>{template.title}</Text>
+                <Text style={styles.templateDescription} numberOfLines={2}>
+                  {template.description}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+
+        {/* My Scenarios Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>📝 My Scenarios</Text>
+          {scenarios.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyStateIcon}>💭</Text>
+              <Text style={styles.emptyStateTitle}>No scenarios yet</Text>
+              <Text style={styles.emptyStateText}>
+                Create your first practice scenario or choose from a template above
+              </Text>
+              <TouchableOpacity
+                style={styles.emptyStateButton}
+                onPress={() => setModalVisible(true)}
+              >
+                <Text style={styles.emptyStateButtonText}>Create Scenario</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            scenarios.map((scenario) => (
+              <TouchableOpacity
+                key={scenario._id}
+                style={styles.scenarioCard}
+                onPress={() => handleScenarioPress(scenario)}
+                activeOpacity={0.7}
+              >
+                <View style={styles.scenarioHeader}>
+                  <Text style={styles.scenarioTitle}>{scenario.title}</Text>
+                  <View
+                    style={[
+                      styles.statusBadge,
+                      { backgroundColor: getStatusColor(scenario.status) + '20' },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.statusText,
+                        { color: getStatusColor(scenario.status) },
+                      ]}
+                    >
+                      {getStatusText(scenario.status)}
+                    </Text>
+                  </View>
+                </View>
+                <View style={styles.scenarioDetails}>
+                  <Text style={styles.scenarioDetail}>
+                    👤 {scenario.context.person || 'N/A'}
+                    {scenario.context.personRole ? ` (${scenario.context.personRole})` : ''}
+                  </Text>
+                  <Text style={styles.scenarioDetail}>
+                    📍 {scenario.context.place || 'N/A'}
+                  </Text>
+                  <Text style={styles.scenarioDetail}>
+                    💬 {scenario.messages?.length || 0} messages
+                  </Text>
+                </View>
+                <Text style={styles.scenarioDate}>
+                  {new Date(scenario.updatedAt).toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </Text>
+              </TouchableOpacity>
+            ))
+          )}
+        </View>
+      </ScrollView>
+
+      {/* Creation Modal */}
+      <ScenarioCreationModal
+        visible={modalVisible}
+        onClose={() => setModalVisible(false)}
+        onCreate={handleCreateScenario}
+      />
+    </View>
   );
 }
 
@@ -29,39 +337,175 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.white,
   },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: COLORS.white,
+  },
+  loadingText: {
+    marginTop: SPACING.md,
+    fontSize: FONTS.sizes.md,
+    color: COLORS.text.secondary,
+  },
+  scrollView: {
+    flex: 1,
+  },
   content: {
     padding: SPACING.lg,
     paddingTop: SPACING.xxl + 20,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: SPACING.xl,
+  },
+  headerLeft: {
+    flex: 1,
+    marginRight: SPACING.md,
   },
   title: {
     fontSize: FONTS.sizes.xxl,
     fontWeight: 'bold',
     color: COLORS.text.primary,
-    marginBottom: SPACING.sm,
+    marginBottom: SPACING.xs,
   },
   subtitle: {
-    fontSize: FONTS.sizes.lg,
-    color: COLORS.text.secondary,
-    marginBottom: SPACING.xl,
-  },
-  placeholder: {
-    backgroundColor: '#f5f5f5',
-    padding: SPACING.lg,
-    borderRadius: 12,
-    borderLeftWidth: 4,
-    borderLeftColor: COLORS.primary,
-  },
-  placeholderText: {
     fontSize: FONTS.sizes.md,
-    color: COLORS.text.primary,
-    marginBottom: SPACING.md,
+    color: COLORS.text.secondary,
+  },
+  createButton: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    borderRadius: BORDER_RADIUS.md,
+    alignSelf: 'flex-start',
+    marginTop: SPACING.xs,
+    ...SHADOWS.small,
+  },
+  createButtonText: {
+    color: COLORS.white,
+    fontSize: FONTS.sizes.md,
     fontWeight: '600',
   },
-  bulletPoint: {
+  section: {
+    marginBottom: SPACING.xl,
+  },
+  sectionTitle: {
+    fontSize: FONTS.sizes.lg,
+    fontWeight: 'bold',
+    color: COLORS.text.primary,
+    marginBottom: SPACING.xs,
+  },
+  sectionDescription: {
     fontSize: FONTS.sizes.sm,
     color: COLORS.text.secondary,
+    marginBottom: SPACING.md,
+  },
+  templatesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.sm,
+  },
+  templateCard: {
+    width: '48%',
+    backgroundColor: COLORS.white,
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING.md,
+    borderWidth: 1,
+    borderColor: COLORS.light,
+    ...SHADOWS.small,
+  },
+  templateIcon: {
+    fontSize: 32,
+    marginBottom: SPACING.xs,
+  },
+  templateTitle: {
+    fontSize: FONTS.sizes.md,
+    fontWeight: 'bold',
+    color: COLORS.text.primary,
+    marginBottom: SPACING.xs,
+  },
+  templateDescription: {
+    fontSize: FONTS.sizes.sm,
+    color: COLORS.text.secondary,
+    lineHeight: 18,
+  },
+  emptyState: {
+    alignItems: 'center',
+    paddingVertical: SPACING.xxl,
+  },
+  emptyStateIcon: {
+    fontSize: 64,
+    marginBottom: SPACING.md,
+  },
+  emptyStateTitle: {
+    fontSize: FONTS.sizes.lg,
+    fontWeight: 'bold',
+    color: COLORS.text.primary,
+    marginBottom: SPACING.xs,
+  },
+  emptyStateText: {
+    fontSize: FONTS.sizes.md,
+    color: COLORS.text.secondary,
+    textAlign: 'center',
+    marginBottom: SPACING.lg,
+    paddingHorizontal: SPACING.lg,
+  },
+  emptyStateButton: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md,
+    borderRadius: BORDER_RADIUS.md,
+  },
+  emptyStateButtonText: {
+    color: COLORS.white,
+    fontSize: FONTS.sizes.md,
+    fontWeight: '600',
+  },
+  scenarioCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING.md,
     marginBottom: SPACING.sm,
-    lineHeight: 20,
+    borderWidth: 1,
+    borderColor: COLORS.light,
+    ...SHADOWS.small,
+  },
+  scenarioHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: SPACING.sm,
+  },
+  scenarioTitle: {
+    flex: 1,
+    fontSize: FONTS.sizes.md,
+    fontWeight: 'bold',
+    color: COLORS.text.primary,
+    marginRight: SPACING.sm,
+  },
+  statusBadge: {
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 4,
+    borderRadius: BORDER_RADIUS.sm,
+  },
+  statusText: {
+    fontSize: FONTS.sizes.xs,
+    fontWeight: '600',
+  },
+  scenarioDetails: {
+    marginBottom: SPACING.xs,
+  },
+  scenarioDetail: {
+    fontSize: FONTS.sizes.sm,
+    color: COLORS.text.secondary,
+    marginBottom: 2,
+  },
+  scenarioDate: {
+    fontSize: FONTS.sizes.xs,
+    color: COLORS.text.light,
+    marginTop: SPACING.xs,
   },
 });
-
