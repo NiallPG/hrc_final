@@ -14,22 +14,27 @@ export default function TabsLayout() {
           backgroundColor: COLORS.white,
           borderTopColor: COLORS.light,
           borderTopWidth: 1,
-          height: 65,
-          paddingBottom: 10,
-          paddingTop: 10,
+          height: 70,
+          paddingBottom: 8,
+          paddingTop: 5,
         },
-        tabBarShowLabel: false,
+        tabBarShowLabel: true,
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '600',
+          marginTop: -2,
+        },
         tabBarIconStyle: {
-          marginTop: 5,
+          marginTop: 2,
         },
       }}
     >
     <Tabs.Screen
-        name="conversations"
+        name="dashboard"
         options={{
-          title: 'History',
+          title: 'Home',
           tabBarIcon: ({ color }) => (
-            <HistoryIcon color={color} size={28} />
+            <HomeIcon color={color} size={24} />
           ),
         }}
       />
@@ -38,25 +43,25 @@ export default function TabsLayout() {
         options={{
           title: 'Practice',
           tabBarIcon: ({ color }) => (
-            <MessageIcon color={color} size={28} />
+            <MessageIcon color={color} size={24} />
           ),
         }}
       />
       <Tabs.Screen
-        name="dashboard"
+        name="conversations"
         options={{
-          title: 'Home',
+          title: 'History',
           tabBarIcon: ({ color }) => (
-            <HomeIcon color={color} size={28} />
+            <HistoryIcon color={color} size={24} />
           ),
         }}
       />
       <Tabs.Screen
         name="reflect"
         options={{
-          title: 'Reflect',
+          title: 'Insights',
           tabBarIcon: ({ color }) => (
-            <BulbIcon color={color} size={28} />
+            <BulbIcon color={color} size={24} />
           ),
         }}
       />
@@ -65,7 +70,7 @@ export default function TabsLayout() {
         options={{
           title: 'Profile',
           tabBarIcon: ({ color }) => (
-            <UserIcon color={color} size={28} />
+            <UserIcon color={color} size={24} />
           ),
         }}
       />

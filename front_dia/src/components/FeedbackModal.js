@@ -42,17 +42,32 @@ const FeedbackModal = ({ visible, onClose, feedback, improvedSuggestions, onUseS
             {improvedSuggestions && improvedSuggestions.length > 0 && (
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>✏️ Better Ways to Say It</Text>
-                {improvedSuggestions.map((suggestion, index) => (
-                  <TouchableOpacity
-                    key={index}
-                    style={styles.suggestionCard}
-                    onPress={() => onUseSuggestion(suggestion)}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={styles.suggestionNumber}>{index + 1}</Text>
-                    <Text style={styles.suggestionText}>{suggestion}</Text>
-                  </TouchableOpacity>
-                ))}
+                {improvedSuggestions.map((suggestion, index) => {
+                  const isObject = typeof suggestion === 'object';
+                  const text = isObject ? suggestion.text : suggestion;
+                  const tone = isObject ? suggestion.tone : null;
+
+                  return (
+                    <TouchableOpacity
+                      key={index}
+                      style={styles.suggestionCard}
+                      onPress={() => onUseSuggestion(text)}
+                      activeOpacity={0.7}
+                    >
+                      <View style={styles.suggestionContent}>
+                        <View style={styles.suggestionHeader}>
+                          <Text style={styles.suggestionNumber}>{index + 1}</Text>
+                          {tone && (
+                            <View style={styles.tonePill}>
+                              <Text style={styles.tonePillText}>{tone}</Text>
+                            </View>
+                          )}
+                        </View>
+                        <Text style={styles.suggestionText}>{text}</Text>
+                      </View>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
             )}
           </ScrollView>
@@ -140,9 +155,15 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.sm,
     borderWidth: 1,
     borderColor: COLORS.light,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
     ...SHADOWS.small,
+  },
+  suggestionContent: {
+    flex: 1,
+  },
+  suggestionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: SPACING.xs,
   },
   suggestionNumber: {
     fontSize: FONTS.sizes.md,
@@ -151,8 +172,18 @@ const styles = StyleSheet.create({
     marginRight: SPACING.sm,
     minWidth: 24,
   },
+  tonePill: {
+    backgroundColor: COLORS.primary + '15',
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 2,
+    borderRadius: BORDER_RADIUS.sm,
+  },
+  tonePillText: {
+    fontSize: FONTS.sizes.xs,
+    color: COLORS.primary,
+    fontWeight: '600',
+  },
   suggestionText: {
-    flex: 1,
     fontSize: FONTS.sizes.md,
     color: COLORS.text.primary,
     lineHeight: 20,

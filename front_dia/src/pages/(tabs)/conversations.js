@@ -522,7 +522,7 @@ const styles = StyleSheet.create({
     borderTopColor: COLORS.light,
   },
   continueButton: {
-    backgroundColor: COLORS.error,
+    backgroundColor: COLORS.primary,
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
     borderRadius: BORDER_RADIUS.md,

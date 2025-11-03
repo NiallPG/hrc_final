@@ -17,13 +17,19 @@ const getOpenAIClient = (): OpenAI => {
   return openai;
 };
 
+interface SuggestionItem {
+  text: string;
+  tone: string;
+  description: string;
+}
+
 interface SuggestionResponse {
-  suggestions: string[];
+  suggestions: SuggestionItem[];
 }
 
 interface FeedbackResponse {
   feedback: string;
-  improvedSuggestions: string[];
+  improvedSuggestions: SuggestionItem[];
 }
 
 interface OtherPersonResponse {
@@ -36,7 +42,7 @@ interface OtherPersonResponse {
 export const generateUserSuggestions = async (
   context: IContext,
   conversationHistory: IMessage[],
-  count: number = 3
+  count: number = 5
 ): Promise<SuggestionResponse> => {
   try {
     // Build context string
@@ -62,17 +68,33 @@ Generate ${count} different response options for what the user could say next. E
       context.goal || "having a productive conversation"
     }
 - Be appropriate for the context and relationship
-- Vary in approach (direct, polite, casual, etc.)
+- Have a distinct tone/approach that varies significantly from the others
+
+Use these tones (pick ${count} different ones):
+- Professional: Formal, business-appropriate language
+- Friendly: Warm, personable, builds rapport
+- Direct: Clear, straightforward, gets to the point
+- Diplomatic: Tactful, careful, considers feelings
+- Assertive: Confident, stands ground while respectful
+- Empathetic: Shows understanding and emotional awareness
+- Casual: Relaxed, informal tone
+- Analytical: Logical, fact-based approach
 
 Return ONLY a JSON object with this format:
 {
-  "suggestions": ["option 1", "option 2", "option 3"]
+  "suggestions": [
+    {
+      "text": "the actual message text",
+      "tone": "Professional",
+      "description": "Brief 3-5 word description of this approach"
+    }
+  ]
 }`;
 
     const completion = await getOpenAIClient().chat.completions.create({
       model: "gpt-4o-mini",
       messages: [{ role: "user", content: prompt }],
-      temperature: 0.8,
+      temperature: 0.9,
       response_format: { type: "json_object" },
     });
 
@@ -112,12 +134,18 @@ The user wants to say: "${customMessage}"
 
 Provide:
 1. Brief constructive feedback (2-3 sentences) on their message - what's good and what could be improved
-2. 3 improved variations of their message that maintain their intent but are more effective
+2. 3 improved variations of their message that maintain their intent but are more effective, each with a different tone
 
 Return ONLY a JSON object with this format:
 {
   "feedback": "your feedback here",
-  "improvedSuggestions": ["improved version 1", "improved version 2", "improved version 3"]
+  "improvedSuggestions": [
+    {
+      "text": "improved message text",
+      "tone": "Professional",
+      "description": "Brief 3-5 word description"
+    }
+  ]
 }`;
 
     const completion = await getOpenAIClient().chat.completions.create({
