@@ -1,195 +1,334 @@
-import React, { useState } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  ScrollView, 
-  TouchableOpacity, 
-  TextInput,
-  FlatList,
-  Image
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Alert,
+  ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import { COLORS, SPACING, FONTS, BORDER_RADIUS, SHADOWS } from '../../config';
-
-// Mock data for scenarios
-const scenarioCategories = [
-  {
-    id: '1',
-    title: 'Salary & Benefits',
-    icon: '💰',
-    description: 'Negotiate raises, discuss benefits, and handle compensation conversations',
-    color: '#4CAF50',
-    scenarios: 8
-  },
-  {
-    id: '2',
-    title: 'Performance Issues',
-    icon: '📊',
-    description: 'Address missed deadlines, quality concerns, and performance feedback',
-    color: '#FF9800',
-    scenarios: 6
-  },
-  {
-    id: '3',
-    title: 'Team Conflicts',
-    icon: '🤝',
-    description: 'Resolve disagreements, mediate disputes, and build team harmony',
-    color: '#2196F3',
-    scenarios: 10
-  },
-  {
-    id: '4',
-    title: 'Career Development',
-    icon: '🚀',
-    description: 'Discuss promotions, career paths, and professional growth',
-    color: '#9C27B0',
-    scenarios: 5
-  }
-];
-
-const featuredScenarios = [
-  {
-    id: '1',
-    title: 'Requesting a Raise',
-    difficulty: 'Medium',
-    duration: '15-20 min',
-    description: 'Practice asking for a salary increase with confidence and data-driven arguments',
-    category: 'Salary & Benefits',
-    completed: false
-  },
-  {
-    id: '2',
-    title: 'Addressing Missed Deadlines',
-    difficulty: 'Easy',
-    duration: '10-15 min',
-    description: 'Learn to discuss performance issues with empathy and constructive feedback',
-    category: 'Performance Issues',
-    completed: true
-  },
-  {
-    id: '3',
-    title: 'Mediating Team Disputes',
-    difficulty: 'Hard',
-    duration: '25-30 min',
-    description: 'Navigate complex team conflicts and find win-win solutions',
-    category: 'Team Conflicts',
-    completed: false
-  }
-];
+import { ScenarioCreationModal, DebugAuthButtons } from '../../components';
+import { conversationAPI } from '../../services/api';
+import { useAuth } from '../../context';
 
 export default function ScenariosScreen() {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState(null);
+  const router = useRouter();
+  const { user, isAuthenticated } = useAuth();
+  const [modalVisible, setModalVisible] = useState(false);
+  const [scenarios, setScenarios] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const renderCategoryCard = ({ item }) => (
-    <TouchableOpacity 
-      style={[styles.categoryCard, { borderLeftColor: item.color }]}
-      onPress={() => setSelectedCategory(selectedCategory === item.id ? null : item.id)}
-    >
-      <View style={styles.categoryHeader}>
-        <Text style={styles.categoryIcon}>{item.icon}</Text>
-        <View style={styles.categoryInfo}>
-          <Text style={styles.categoryTitle}>{item.title}</Text>
-          <Text style={styles.categoryCount}>{item.scenarios} scenarios</Text>
-        </View>
-        <View style={[styles.difficultyBadge, { backgroundColor: item.color }]}>
-          <Text style={styles.difficultyText}>Active</Text>
-        </View>
-      </View>
-      <Text style={styles.categoryDescription}>{item.description}</Text>
-    </TouchableOpacity>
-  );
+  // Debug: Log auth status
+  useEffect(() => {
+    console.log('📋 Scenarios Screen - Auth Status:', {
+      isAuthenticated,
+      hasUser: !!user,
+      userEmail: user?.email
+    });
+  }, [isAuthenticated, user]);
 
-  const renderScenarioCard = ({ item }) => (
-    <TouchableOpacity style={styles.scenarioCard}>
-      <View style={styles.scenarioHeader}>
-        <View style={styles.scenarioTitleContainer}>
-          <Text style={styles.scenarioTitle}>{item.title}</Text>
-          <Text style={styles.scenarioCategory}>{item.category}</Text>
-        </View>
-        {item.completed && (
-          <View style={styles.completedBadge}>
-            <Text style={styles.completedText}>✓</Text>
-          </View>
-        )}
+  // Predefined scenario templates
+  const templates = [
+    {
+      title: 'Request a Raise',
+      icon: '💰',
+      description: 'Practice asking for a salary increase',
+      context: {
+        place: 'Manager\'s office',
+        person: 'Your Manager',
+        personRole: 'Direct Supervisor',
+        reason: 'You have been exceeding targets and taking on additional responsibilities',
+        goal: 'Negotiate a fair salary increase or promotion',
+      },
+    },
+    {
+      title: 'Address Missed Deadline',
+      icon: '📅',
+      description: 'Handle a difficult conversation about delays',
+      context: {
+        place: 'Conference room',
+        person: 'Project Manager',
+        personRole: 'Team Lead',
+        reason: 'A project deadline was missed due to unforeseen challenges',
+        goal: 'Explain the situation professionally and propose a solution',
+      },
+    },
+    {
+      title: 'Conflict Resolution',
+      icon: '🤝',
+      description: 'Resolve a disagreement with a colleague',
+      context: {
+        place: 'Office common area',
+        person: 'Team Member',
+        personRole: 'Colleague',
+        reason: 'There has been a misunderstanding affecting team collaboration',
+        goal: 'Clear the air and restore a positive working relationship',
+      },
+    },
+    {
+      title: 'Feedback Discussion',
+      icon: '📊',
+      description: 'Receive and respond to performance feedback',
+      context: {
+        place: 'Manager\'s office',
+        person: 'Your Manager',
+        personRole: 'Supervisor',
+        reason: 'Quarterly performance review meeting',
+        goal: 'Understand feedback and discuss growth opportunities',
+      },
+    },
+  ];
+
+  useEffect(() => {
+    loadScenarios();
+  }, []);
+
+  const loadScenarios = async () => {
+    try {
+      setLoading(true);
+      const response = await conversationAPI.getAll();
+      if (response.success) {
+        setScenarios(response.data || []);
+      }
+    } catch (error) {
+      console.error('Error loading scenarios:', error);
+      Alert.alert('Error', 'Failed to load scenarios');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await loadScenarios();
+    setRefreshing(false);
+  }, []);
+
+  const handleCreateScenario = async (data) => {
+    try {
+      console.log('🔄 Creating scenario...', { isAuthenticated, hasUser: !!user });
+      const response = await conversationAPI.create(data);
+      if (response.success) {
+        // Navigate to the conversation screen
+        router.push(`/conversation/${response.data._id}`);
+      }
+    } catch (error) {
+      console.error('❌ Failed to create scenario:', error);
+
+      // Provide specific error message for 401
+      if (error.status === 401) {
+        Alert.alert(
+          'Authentication Required',
+          'Your session has expired. Please log out and log in again.',
+          [
+            { text: 'OK' },
+            { text: 'Go to Profile', onPress: () => router.push('/(tabs)/profile') }
+          ]
+        );
+      }
+      throw error; // Let modal handle the error
+    }
+  };
+
+  const handleTemplateSelect = async (template) => {
+    Alert.alert(
+      template.title,
+      template.description,
+      [
+        {
+          text: 'Customize',
+          onPress: () => setModalVisible(true),
+        },
+        {
+          text: 'Start Now',
+          onPress: async () => {
+            try {
+              const response = await conversationAPI.create({
+                title: template.title,
+                context: template.context,
+              });
+              if (response.success) {
+                router.push(`/conversation/${response.data._id}`);
+              }
+            } catch (error) {
+              Alert.alert('Error', error.message || 'Failed to create scenario');
+            }
+          },
+        },
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+      ]
+    );
+  };
+
+  const handleScenarioPress = (scenario) => {
+    router.push(`/conversation/${scenario._id}`);
+  };
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case 'completed':
+        return COLORS.success;
+      case 'active':
+        return COLORS.primary;
+      default:
+        return COLORS.text.secondary;
+    }
+  };
+
+  const getStatusText = (status) => {
+    switch (status) {
+      case 'completed':
+        return '✓ Completed';
+      case 'active':
+        return '▶ In Progress';
+      default:
+        return '• Draft';
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color={COLORS.primary} />
+        <Text style={styles.loadingText}>Loading scenarios...</Text>
       </View>
-      
-      <Text style={styles.scenarioDescription}>{item.description}</Text>
-      
-      <View style={styles.scenarioFooter}>
-        <View style={styles.difficultyContainer}>
-          <View style={[styles.difficultyDot, { 
-            backgroundColor: item.difficulty === 'Easy' ? '#4CAF50' : 
-                           item.difficulty === 'Medium' ? '#FF9800' : '#F44336' 
-          }]} />
-          <Text style={styles.difficultyLabel}>{item.difficulty}</Text>
-        </View>
-        <Text style={styles.durationText}>{item.duration}</Text>
-      </View>
-    </TouchableOpacity>
-  );
+    );
+  }
 
   return (
-    <ScrollView style={styles.container}>
-      <View style={styles.content}>
+    <View style={styles.container}>
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />
+        }
+      >
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.title}>Practice Scenarios</Text>
-          <Text style={styles.subtitle}>Choose a workplace conversation to practice</Text>
+          <View style={styles.headerLeft}>
+            <Text style={styles.title}>Practice Scenarios</Text>
+            <Text style={styles.subtitle}>Build confidence through practice</Text>
+          </View>
+          <TouchableOpacity
+            style={styles.createButton}
+            onPress={() => setModalVisible(true)}
+          >
+            <Text style={styles.createButtonText}>+ New</Text>
+          </TouchableOpacity>
         </View>
 
-        {/* Search Bar */}
-        <View style={styles.searchContainer}>
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Search scenarios..."
-            placeholderTextColor={COLORS.text.light}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-          />
-        </View>
+        {/* Temporary Debug Tools - Remove after fixing auth
+        <DebugAuthButtons /> */}
 
-        {/* Featured Scenarios */}
+        {/* Templates Section */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Featured Scenarios</Text>
-          <FlatList
-            data={featuredScenarios}
-            renderItem={renderScenarioCard}
-            keyExtractor={(item) => item.id}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.horizontalList}
-          />
+          <Text style={styles.sectionTitle}>🎯 Quick Start Templates</Text>
+          <Text style={styles.sectionDescription}>
+            Choose from common workplace scenarios
+          </Text>
+          <View style={styles.templatesGrid}>
+            {templates.map((template, index) => (
+              <TouchableOpacity
+                key={index}
+                style={styles.templateCard}
+                onPress={() => handleTemplateSelect(template)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.templateIcon}>{template.icon}</Text>
+                <Text style={styles.templateTitle}>{template.title}</Text>
+                <Text style={styles.templateDescription} numberOfLines={2}>
+                  {template.description}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
         </View>
 
-        {/* Categories */}
+        {/* My Scenarios Section */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Browse by Category</Text>
-          <FlatList
-            data={scenarioCategories}
-            renderItem={renderCategoryCard}
-            keyExtractor={(item) => item.id}
-            scrollEnabled={false}
-          />
+          <Text style={styles.sectionTitle}>📝 My Scenarios</Text>
+          {scenarios.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyStateIcon}>💭</Text>
+              <Text style={styles.emptyStateTitle}>No scenarios yet</Text>
+              <Text style={styles.emptyStateText}>
+                Create your first practice scenario or choose from a template above
+              </Text>
+              <TouchableOpacity
+                style={styles.emptyStateButton}
+                onPress={() => setModalVisible(true)}
+              >
+                <Text style={styles.emptyStateButtonText}>Create Scenario</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            scenarios.map((scenario) => (
+              <TouchableOpacity
+                key={scenario._id}
+                style={styles.scenarioCard}
+                onPress={() => handleScenarioPress(scenario)}
+                activeOpacity={0.7}
+              >
+                <View style={styles.scenarioHeader}>
+                  <Text style={styles.scenarioTitle}>{scenario.title}</Text>
+                  <View
+                    style={[
+                      styles.statusBadge,
+                      { backgroundColor: getStatusColor(scenario.status) + '20' },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.statusText,
+                        { color: getStatusColor(scenario.status) },
+                      ]}
+                    >
+                      {getStatusText(scenario.status)}
+                    </Text>
+                  </View>
+                </View>
+                <View style={styles.scenarioDetails}>
+                  <Text style={styles.scenarioDetail}>
+                    👤 {scenario.context.person || 'N/A'}
+                    {scenario.context.personRole ? ` (${scenario.context.personRole})` : ''}
+                  </Text>
+                  <Text style={styles.scenarioDetail}>
+                    📍 {scenario.context.place || 'N/A'}
+                  </Text>
+                  <Text style={styles.scenarioDetail}>
+                    💬 {scenario.messages?.length || 0} messages
+                  </Text>
+                </View>
+                <Text style={styles.scenarioDate}>
+                  {new Date(scenario.updatedAt).toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                </Text>
+              </TouchableOpacity>
+            ))
+          )}
         </View>
+      </ScrollView>
 
-        {/* Quick Actions */}
-        <View style={styles.quickActions}>
-          <TouchableOpacity style={styles.quickActionButton}>
-            <Text style={styles.quickActionIcon}>🎯</Text>
-            <Text style={styles.quickActionText}>Quick Practice</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.quickActionButton}>
-            <Text style={styles.quickActionIcon}>📈</Text>
-            <Text style={styles.quickActionText}>My Progress</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.quickActionButton}>
-            <Text style={styles.quickActionIcon}>⭐</Text>
-            <Text style={styles.quickActionText}>Favorites</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </ScrollView>
+      {/* Creation Modal */}
+      <ScenarioCreationModal
+        visible={modalVisible}
+        onClose={() => setModalVisible(false)}
+        onCreate={handleCreateScenario}
+      />
+    </View>
   );
 }
 
@@ -198,52 +337,141 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.white,
   },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: COLORS.white,
+  },
+  loadingText: {
+    marginTop: SPACING.md,
+    fontSize: FONTS.sizes.md,
+    color: COLORS.text.secondary,
+  },
+  scrollView: {
+    flex: 1,
+  },
   content: {
     padding: SPACING.lg,
     paddingTop: SPACING.xxl + 20,
   },
   header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
     marginBottom: SPACING.xl,
+  },
+  headerLeft: {
+    flex: 1,
+    marginRight: SPACING.md,
   },
   title: {
     fontSize: FONTS.sizes.xxl,
     fontWeight: 'bold',
     color: COLORS.text.primary,
-    marginBottom: SPACING.sm,
+    marginBottom: SPACING.xs,
   },
   subtitle: {
-    fontSize: FONTS.sizes.lg,
+    fontSize: FONTS.sizes.md,
     color: COLORS.text.secondary,
   },
-  searchContainer: {
-    marginBottom: SPACING.xl,
+  createButton: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    borderRadius: BORDER_RADIUS.md,
+    alignSelf: 'flex-start',
+    marginTop: SPACING.xs,
+    ...SHADOWS.small,
   },
-  searchInput: {
-    backgroundColor: COLORS.light,
-    borderRadius: BORDER_RADIUS.lg,
-    padding: SPACING.md,
+  createButtonText: {
+    color: COLORS.white,
     fontSize: FONTS.sizes.md,
-    color: COLORS.text.primary,
+    fontWeight: '600',
   },
   section: {
     marginBottom: SPACING.xl,
   },
   sectionTitle: {
-    fontSize: FONTS.sizes.xl,
+    fontSize: FONTS.sizes.lg,
     fontWeight: 'bold',
     color: COLORS.text.primary,
+    marginBottom: SPACING.xs,
+  },
+  sectionDescription: {
+    fontSize: FONTS.sizes.sm,
+    color: COLORS.text.secondary,
     marginBottom: SPACING.md,
   },
-  horizontalList: {
-    paddingRight: SPACING.lg,
+  templatesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.sm,
+  },
+  templateCard: {
+    width: '48%',
+    backgroundColor: COLORS.white,
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING.md,
+    borderWidth: 1,
+    borderColor: COLORS.light,
+    ...SHADOWS.small,
+  },
+  templateIcon: {
+    fontSize: 32,
+    marginBottom: SPACING.xs,
+  },
+  templateTitle: {
+    fontSize: FONTS.sizes.md,
+    fontWeight: 'bold',
+    color: COLORS.text.primary,
+    marginBottom: SPACING.xs,
+  },
+  templateDescription: {
+    fontSize: FONTS.sizes.sm,
+    color: COLORS.text.secondary,
+    lineHeight: 18,
+  },
+  emptyState: {
+    alignItems: 'center',
+    paddingVertical: SPACING.xxl,
+  },
+  emptyStateIcon: {
+    fontSize: 64,
+    marginBottom: SPACING.md,
+  },
+  emptyStateTitle: {
+    fontSize: FONTS.sizes.lg,
+    fontWeight: 'bold',
+    color: COLORS.text.primary,
+    marginBottom: SPACING.xs,
+  },
+  emptyStateText: {
+    fontSize: FONTS.sizes.md,
+    color: COLORS.text.secondary,
+    textAlign: 'center',
+    marginBottom: SPACING.lg,
+    paddingHorizontal: SPACING.lg,
+  },
+  emptyStateButton: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md,
+    borderRadius: BORDER_RADIUS.md,
+  },
+  emptyStateButtonText: {
+    color: COLORS.white,
+    fontSize: FONTS.sizes.md,
+    fontWeight: '600',
   },
   scenarioCard: {
     backgroundColor: COLORS.white,
-    borderRadius: BORDER_RADIUS.lg,
+    borderRadius: BORDER_RADIUS.md,
     padding: SPACING.md,
-    marginRight: SPACING.md,
-    width: 280,
-    ...SHADOWS.medium,
+    marginBottom: SPACING.sm,
+    borderWidth: 1,
+    borderColor: COLORS.light,
+    ...SHADOWS.small,
   },
   scenarioHeader: {
     flexDirection: 'row',
@@ -251,129 +479,33 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     marginBottom: SPACING.sm,
   },
-  scenarioTitleContainer: {
-    flex: 1,
-  },
   scenarioTitle: {
-    fontSize: FONTS.sizes.lg,
-    fontWeight: 'bold',
-    color: COLORS.text.primary,
-    marginBottom: SPACING.xs,
-  },
-  scenarioCategory: {
-    fontSize: FONTS.sizes.sm,
-    color: COLORS.text.secondary,
-  },
-  completedBadge: {
-    backgroundColor: COLORS.success,
-    borderRadius: BORDER_RADIUS.full,
-    width: 24,
-    height: 24,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  completedText: {
-    color: COLORS.white,
-    fontSize: FONTS.sizes.sm,
-    fontWeight: 'bold',
-  },
-  scenarioDescription: {
-    fontSize: FONTS.sizes.sm,
-    color: COLORS.text.secondary,
-    lineHeight: 20,
-    marginBottom: SPACING.md,
-  },
-  scenarioFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  difficultyContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  difficultyDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginRight: SPACING.xs,
-  },
-  difficultyLabel: {
-    fontSize: FONTS.sizes.sm,
-    color: COLORS.text.secondary,
-    fontWeight: '500',
-  },
-  durationText: {
-    fontSize: FONTS.sizes.sm,
-    color: COLORS.text.light,
-  },
-  categoryCard: {
-    backgroundColor: COLORS.white,
-    borderRadius: BORDER_RADIUS.lg,
-    padding: SPACING.md,
-    marginBottom: SPACING.md,
-    borderLeftWidth: 4,
-    ...SHADOWS.small,
-  },
-  categoryHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: SPACING.sm,
-  },
-  categoryIcon: {
-    fontSize: 24,
-    marginRight: SPACING.md,
-  },
-  categoryInfo: {
     flex: 1,
-  },
-  categoryTitle: {
-    fontSize: FONTS.sizes.lg,
+    fontSize: FONTS.sizes.md,
     fontWeight: 'bold',
     color: COLORS.text.primary,
-    marginBottom: SPACING.xs,
+    marginRight: SPACING.sm,
   },
-  categoryCount: {
-    fontSize: FONTS.sizes.sm,
-    color: COLORS.text.secondary,
-  },
-  difficultyBadge: {
+  statusBadge: {
     paddingHorizontal: SPACING.sm,
-    paddingVertical: SPACING.xs,
+    paddingVertical: 4,
     borderRadius: BORDER_RADIUS.sm,
   },
-  difficultyText: {
-    color: COLORS.white,
+  statusText: {
     fontSize: FONTS.sizes.xs,
-    fontWeight: 'bold',
+    fontWeight: '600',
   },
-  categoryDescription: {
-    fontSize: FONTS.sizes.sm,
-    color: COLORS.text.secondary,
-    lineHeight: 20,
-  },
-  quickActions: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: SPACING.lg,
-  },
-  quickActionButton: {
-    flex: 1,
-    backgroundColor: COLORS.light,
-    borderRadius: BORDER_RADIUS.lg,
-    padding: SPACING.md,
-    alignItems: 'center',
-    marginHorizontal: SPACING.xs,
-  },
-  quickActionIcon: {
-    fontSize: 24,
+  scenarioDetails: {
     marginBottom: SPACING.xs,
   },
-  quickActionText: {
+  scenarioDetail: {
     fontSize: FONTS.sizes.sm,
-    color: COLORS.text.primary,
-    fontWeight: '500',
-    textAlign: 'center',
+    color: COLORS.text.secondary,
+    marginBottom: 2,
+  },
+  scenarioDate: {
+    fontSize: FONTS.sizes.xs,
+    color: COLORS.text.light,
+    marginTop: SPACING.xs,
   },
 });
-

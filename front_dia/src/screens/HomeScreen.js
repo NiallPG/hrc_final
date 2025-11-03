@@ -1,33 +1,34 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert } from 'react-native';
-import { Button, Logo } from '../components';
-import { useAuth } from '../context';
-import { COLORS, SPACING, FONTS } from '../config';
+import React from "react";
+import { View, Text, StyleSheet, ScrollView, Alert } from "react-native";
+import { useRouter } from "expo-router";
+import { Button, Logo } from "../components";
+import { useAuth } from "../context";
+import { COLORS, SPACING, FONTS } from "../config";
 
 const HomeScreen = () => {
+  const router = useRouter();
   const { user, logout } = useAuth();
 
   const handleLogout = async () => {
-    Alert.alert(
-      'Logout',
-      'Are you sure you want to logout?',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
+    Alert.alert("Logout", "Are you sure you want to logout?", [
+      {
+        text: "Cancel",
+        style: "cancel",
+      },
+      {
+        text: "Logout",
+        style: "destructive",
+        onPress: async () => {
+          const result = await logout();
+          if (result.success) {
+            // Navigate to login screen after successful logout
+            router.replace("/login");
+          } else {
+            Alert.alert("Error", "Failed to logout. Please try again.");
+          }
         },
-        {
-          text: 'Logout',
-          style: 'destructive',
-          onPress: async () => {
-            const result = await logout();
-            if (!result.success) {
-              Alert.alert('Error', 'Failed to logout. Please try again.');
-            }
-          },
-        },
-      ]
-    );
+      },
+    ]);
   };
 
   return (
@@ -41,10 +42,13 @@ const HomeScreen = () => {
       <View style={styles.yellowDot2} />
       <View style={styles.yellowDot3} />
       <View style={styles.yellowDot4} />
-      
-      <ScrollView style={styles.scrollView} contentContainerStyle={styles.content}>
+
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.content}
+      >
         <Logo size={100} style={styles.logo} />
-        
+
         <View style={styles.welcomeCard}>
           <Text style={styles.welcomeTitle}>Welcome!</Text>
           <Text style={styles.userName}>{user?.name}</Text>
@@ -52,7 +56,7 @@ const HomeScreen = () => {
         </View>
 
         <View style={styles.infoCard}>
-          <Text style={styles.infoTitle}>You're all set! 🎉</Text>
+          <Text style={styles.infoTitle}>You&apos;re all set! 🎉</Text>
           <Text style={styles.infoText}>
             Your authentication is working perfectly. This is your home screen
             where you can build amazing features.
@@ -110,18 +114,18 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: SPACING.lg,
     marginBottom: SPACING.lg,
-    alignItems: 'center',
+    alignItems: "center",
   },
   welcomeTitle: {
     fontSize: FONTS.sizes.lg,
     color: COLORS.white,
-    fontWeight: '600',
+    fontWeight: "600",
     marginBottom: SPACING.xs,
   },
   userName: {
     fontSize: FONTS.sizes.xxl,
     color: COLORS.white,
-    fontWeight: 'bold',
+    fontWeight: "bold",
     marginBottom: SPACING.xs,
   },
   userEmail: {
@@ -138,7 +142,7 @@ const styles = StyleSheet.create({
   infoTitle: {
     fontSize: FONTS.sizes.lg,
     color: COLORS.text.primary,
-    fontWeight: '600',
+    fontWeight: "600",
     marginBottom: SPACING.sm,
   },
   infoText: {
@@ -150,8 +154,8 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.xl,
   },
   featureItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     marginBottom: SPACING.md,
     backgroundColor: COLORS.white,
     padding: SPACING.md,
@@ -163,7 +167,7 @@ const styles = StyleSheet.create({
     fontSize: FONTS.sizes.lg,
     color: COLORS.primary,
     marginRight: SPACING.md,
-    fontWeight: 'bold',
+    fontWeight: "bold",
   },
   featureText: {
     fontSize: FONTS.sizes.md,
@@ -174,7 +178,7 @@ const styles = StyleSheet.create({
     marginTop: SPACING.lg,
   },
   yellowCircle1: {
-    position: 'absolute',
+    position: "absolute",
     top: -95,
     right: -65,
     width: 260,
@@ -183,10 +187,10 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.secondary,
     opacity: 0.11,
     zIndex: 0,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   yellowCircle2: {
-    position: 'absolute',
+    position: "absolute",
     bottom: -85,
     left: -110,
     width: 280,
@@ -195,11 +199,11 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.secondary,
     opacity: 0.08,
     zIndex: 0,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   yellowCircle3: {
-    position: 'absolute',
-    top: '32%',
+    position: "absolute",
+    top: "32%",
     left: -65,
     width: 160,
     height: 160,
@@ -207,11 +211,11 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.secondary,
     opacity: 0.1,
     zIndex: 0,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   yellowCircle4: {
-    position: 'absolute',
-    bottom: '22%',
+    position: "absolute",
+    bottom: "22%",
     right: -75,
     width: 200,
     height: 200,
@@ -219,11 +223,11 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.secondary,
     opacity: 0.09,
     zIndex: 0,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   yellowDot1: {
-    position: 'absolute',
-    top: '45%',
+    position: "absolute",
+    top: "45%",
     right: 18,
     width: 52,
     height: 52,
@@ -231,11 +235,11 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.secondary,
     opacity: 0.14,
     zIndex: 0,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   yellowDot2: {
-    position: 'absolute',
-    top: '15%',
+    position: "absolute",
+    top: "15%",
     left: 28,
     width: 36,
     height: 36,
@@ -243,11 +247,11 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.secondary,
     opacity: 0.18,
     zIndex: 0,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   yellowDot3: {
-    position: 'absolute',
-    bottom: '38%',
+    position: "absolute",
+    bottom: "38%",
     left: 22,
     width: 42,
     height: 42,
@@ -255,11 +259,11 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.secondary,
     opacity: 0.15,
     zIndex: 0,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   yellowDot4: {
-    position: 'absolute',
-    top: '68%',
+    position: "absolute",
+    top: "68%",
     right: 32,
     width: 28,
     height: 28,
@@ -267,9 +271,8 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.secondary,
     opacity: 0.2,
     zIndex: 0,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
 });
 
 export default HomeScreen;
-

@@ -3,10 +3,19 @@ import { View, Text, StyleSheet, ScrollView, Alert, TouchableOpacity } from 'rea
 import { useRouter } from 'expo-router';
 import { useAuth } from '../../context/AuthContext';
 import { COLORS, SPACING, FONTS } from '../../config';
+import StorageDebugPanel from '../../components/StorageDebugPanel';
 
 export default function ProfileScreen() {
-  const { user, logout } = useAuth();
+  const { user, logout, isAuthenticated } = useAuth();
   const router = useRouter();
+
+  // Monitor auth state and redirect when logged out
+  React.useEffect(() => {
+    if (!isAuthenticated) {
+      console.log('User not authenticated, redirecting to login...');
+      router.replace('/login');
+    }
+  }, [isAuthenticated]);
 
   const handleLogout = () => {
     Alert.alert(
@@ -21,13 +30,15 @@ export default function ProfileScreen() {
           text: 'Logout',
           style: 'destructive',
           onPress: async () => {
+            console.log('🚪 Logout button clicked');
             const result = await logout();
-            if (result.success) {
-              // Navigate to index page which will redirect to login
-              router.replace('/');
-            } else {
-              Alert.alert('Error', 'Failed to logout. Please try again.');
-            }
+            console.log('Logout result:', result);
+            
+            // Force redirect to login regardless of result
+            // The auth state change will trigger the useEffect above
+            setTimeout(() => {
+              router.replace('/login');
+            }, 100);
           },
         },
       ]
@@ -39,6 +50,9 @@ export default function ProfileScreen() {
       <View style={styles.content}>
         <Text style={styles.title}>Profile & Settings</Text>
         <Text style={styles.subtitle}>Manage your account and preferences</Text>
+        
+        {/* Storage Debug Panel - TEMPORARY FOR DEBUGGING */}
+        {/* <StorageDebugPanel /> */}
         
         {/* User Info Section */}
         <View style={styles.userInfoSection}>
@@ -93,6 +107,8 @@ export default function ProfileScreen() {
           <Text style={styles.appInfoText}>Dialogix v1.0.0</Text>
           <Text style={styles.appInfoText}>© 2025 Dialogix</Text>
         </View>
+
+        
       </View>
     </ScrollView>
   );
@@ -109,7 +125,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: FONTS.sizes.xxl,
-    fontWeight: 'bold',
+    fontWeight: "bold",
     color: COLORS.text.primary,
     marginBottom: SPACING.sm,
   },
@@ -194,7 +210,21 @@ const styles = StyleSheet.create({
   appInfoText: {
     fontSize: FONTS.sizes.sm,
     color: COLORS.text.secondary,
-    marginBottom: SPACING.xs,
+    marginBottom: SPACING.sm,
+  },
+  logoutButton: {
+    backgroundColor: COLORS.white,
+    borderWidth: 2,
+    borderColor: COLORS.error || "#dc3545",
+    borderRadius: 12,
+    padding: SPACING.md,
+    alignItems: "center",
+    marginTop: SPACING.md,
+    marginBottom: SPACING.xl,
+  },
+  logoutButtonText: {
+    color: COLORS.error || "#dc3545",
+    fontSize: FONTS.sizes.lg,
+    fontWeight: "600",
   },
 });
-
