@@ -21,7 +21,9 @@ export interface IConversation extends Document {
   title: string;
   context: IContext;
   messages: IMessage[];
-  status: "draft" | "active" | "completed";
+  status: "draft" | "active" | "inactive" | "archived" | "completed";
+  notes?: string;
+  rating?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -102,8 +104,17 @@ const conversationSchema = new Schema<IConversation>(
     },
     status: {
       type: String,
-      enum: ["draft", "active", "completed"],
+      enum: ["draft", "active", "inactive", "archived", "completed"],
       default: "draft",
+    },
+    notes: {
+      type: String,
+      trim: true,
+    },
+    rating: {
+      type: Number,
+      min: 1,
+      max: 5,
     },
   },
   {

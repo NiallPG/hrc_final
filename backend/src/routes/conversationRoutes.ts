@@ -8,6 +8,10 @@ import {
   getConversationById,
   deleteConversation,
   completeConversation,
+  analyzeConversation,
+  endConversation,
+  addConversationNotes,
+  addConversationRating,
 } from "../controllers/conversationController";
 import { protect } from "../middleware/auth";
 
@@ -36,6 +40,18 @@ router.post("/:id/feedback", getCustomMessageFeedback);
 
 // Mark conversation as completed
 router.patch("/:id/complete", completeConversation);
+
+// End conversation and mark as inactive
+router.patch("/:id/end", endConversation);
+
+// Add notes to an inactive conversation
+router.patch("/:id/notes", addConversationNotes);
+
+// Add rating to an inactive conversation
+router.patch("/:id/rating", addConversationRating);
+
+// Analyze a complete conversation and get structured feedback
+router.post("/:id/analyze", analyzeConversation);
 
 // Delete a conversation
 router.delete("/:id", deleteConversation);

@@ -4,6 +4,7 @@ import {
   generateUserSuggestions,
   generateFeedbackOnCustomMessage,
   generateOtherPersonResponse,
+  generateConversationAnalysis,
 } from "../services/aiService";
 
 /**
@@ -391,6 +392,231 @@ export const completeConversation = async (
     res.status(500).json({
       success: false,
       message: "Failed to complete conversation",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * @route   POST /api/conversations/:id/analyze
+ * @desc    Analyze a complete conversation and get structured AI feedback
+ * @access  Private
+ */
+export const analyzeConversation = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+
+    // Find conversation
+    const conversation = await Conversation.findOne({
+      _id: id,
+      userId: req.user._id,
+    });
+
+    if (!conversation) {
+      res.status(404).json({
+        success: false,
+        message: "Conversation not found",
+      });
+      return;
+    }
+
+    // Check if conversation has messages
+    if (!conversation.messages || conversation.messages.length === 0) {
+      res.status(400).json({
+        success: false,
+        message: "Cannot analyze an empty conversation",
+      });
+      return;
+    }
+
+    // Generate comprehensive analysis
+    const analysis = await generateConversationAnalysis(
+      conversation.context,
+      conversation.messages
+    );
+
+    res.status(200).json({
+      success: true,
+      data: {
+        conversationId: conversation._id,
+        conversationTitle: conversation.title,
+        messageCount: conversation.messages.length,
+        analysis,
+      },
+    });
+  } catch (error: any) {
+    console.error("Error analyzing conversation:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to analyze conversation",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * @route   PATCH /api/conversations/:id/end
+ * @desc    End a conversation and mark it as inactive
+ * @access  Private
+ */
+export const endConversation = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+
+    const conversation = await Conversation.findOne({
+      _id: id,
+      userId: req.user._id,
+    });
+
+    if (!conversation) {
+      res.status(404).json({
+        success: false,
+        message: "Conversation not found",
+      });
+      return;
+    }
+
+    conversation.status = "inactive";
+    await conversation.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Conversation marked as inactive",
+      data: conversation,
+    });
+  } catch (error: any) {
+    console.error("Error ending conversation:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to end conversation",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * @route   PATCH /api/conversations/:id/notes
+ * @desc    Add or update notes for an inactive conversation
+ * @access  Private
+ */
+export const addConversationNotes = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const { notes } = req.body;
+
+    if (!notes) {
+      res.status(400).json({
+        success: false,
+        message: "Notes are required",
+      });
+      return;
+    }
+
+    const conversation = await Conversation.findOne({
+      _id: id,
+      userId: req.user._id,
+    });
+
+    if (!conversation) {
+      res.status(404).json({
+        success: false,
+        message: "Conversation not found",
+      });
+      return;
+    }
+
+    // Check if conversation is inactive
+    if (conversation.status !== "inactive") {
+      res.status(400).json({
+        success: false,
+        message: "Notes can only be added to inactive conversations",
+      });
+      return;
+    }
+
+    conversation.notes = notes;
+    await conversation.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Notes added successfully",
+      data: conversation,
+    });
+  } catch (error: any) {
+    console.error("Error adding notes:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to add notes",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * @route   PATCH /api/conversations/:id/rating
+ * @desc    Add or update rating for an inactive conversation
+ * @access  Private
+ */
+export const addConversationRating = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const { rating } = req.body;
+
+    if (!rating || rating < 1 || rating > 5) {
+      res.status(400).json({
+        success: false,
+        message: "Rating must be between 1 and 5",
+      });
+      return;
+    }
+
+    const conversation = await Conversation.findOne({
+      _id: id,
+      userId: req.user._id,
+    });
+
+    if (!conversation) {
+      res.status(404).json({
+        success: false,
+        message: "Conversation not found",
+      });
+      return;
+    }
+
+    // Check if conversation is inactive
+    if (conversation.status !== "inactive") {
+      res.status(400).json({
+        success: false,
+        message: "Rating can only be added to inactive conversations",
+      });
+      return;
+    }
+
+    conversation.rating = rating;
+    await conversation.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Rating added successfully",
+      data: conversation,
+    });
+  } catch (error: any) {
+    console.error("Error adding rating:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to add rating",
       error: error.message,
     });
   }
