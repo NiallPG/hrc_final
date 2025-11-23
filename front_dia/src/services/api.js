@@ -53,9 +53,26 @@ apiClient.interceptors.response.use(
       });
     } else if (error.request) {
       // Request made but no response
+      // debugging expo stuff, can remove later
+      const baseURL = error.config?.baseURL || API_CONFIG.BASE_URL;
+      const url = error.config?.url || '';
+      const fullURL = `${baseURL}${url}`;
+      
+      console.error('❌ Network Error:', {
+        url: fullURL,
+        message: 'Connection refused. Make sure:',
+        tips: [
+          '1. Backend server is running (check backend terminal)',
+          '2. Backend URL is correct in src/config/api.js',
+          '3. If using physical device, use your computer\'s IP address',
+          '4. If using emulator, use 10.0.2.2:4000 (Android) or localhost:4000 (iOS)',
+        ]
+      });
+      
       return Promise.reject({
-        message: 'Network error. Please check your connection.',
+        message: `Cannot connect to server at ${fullURL}. Please ensure the backend is running and the URL is correct.`,
         status: 0,
+        url: fullURL,
       });
     } else {
       // Something else happened
@@ -131,6 +148,23 @@ export const conversationAPI = {
   
   delete: async (id) => {
     return apiClient.delete(API_ENDPOINTS.CONVERSATIONS.BY_ID(id));
+  },
+  
+  // New reflective insights endpoints
+  end: async (id) => {
+    return apiClient.patch(API_ENDPOINTS.CONVERSATIONS.END(id));
+  },
+  
+  addNotes: async (id, notes) => {
+    return apiClient.patch(API_ENDPOINTS.CONVERSATIONS.NOTES(id), { notes });
+  },
+  
+  addRating: async (id, rating) => {
+    return apiClient.patch(API_ENDPOINTS.CONVERSATIONS.RATING(id), { rating });
+  },
+  
+  analyze: async (id) => {
+    return apiClient.post(API_ENDPOINTS.CONVERSATIONS.ANALYZE(id));
   },
 };
 

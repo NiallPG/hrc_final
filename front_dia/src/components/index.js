@@ -7,4 +7,6 @@ export { default as MessageBubble } from './MessageBubble';
 export { default as SuggestionCard } from './SuggestionCard';
 export { default as FeedbackModal } from './FeedbackModal';
 export { default as DebugAuthButtons } from './DebugAuthButtons';
+export { default as InsightCard } from './InsightCard';
+export { default as ConversationAnalysisModal } from './ConversationAnalysisModal';
 

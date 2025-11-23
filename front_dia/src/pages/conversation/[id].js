@@ -10,6 +10,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   TextInput,
+  Modal,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { COLORS, SPACING, FONTS, BORDER_RADIUS, SHADOWS } from '../../config';
@@ -31,6 +32,12 @@ export default function ConversationScreen() {
     visible: false,
     feedback: '',
     improvedSuggestions: [],
+  });
+  const [confirmModal, setConfirmModal] = useState({
+    visible: false,
+  });
+  const [successModal, setSuccessModal] = useState({
+    visible: false,
   });
 
   useEffect(() => {
@@ -236,41 +243,59 @@ export default function ConversationScreen() {
     }
   };
 
+  const performComplete = async () => {
+    console.log('Completing conversation...', { id });
+    try {
+      setSending(true);
+      console.log('Calling conversationAPI.complete with id:', id);
+      const response = await conversationAPI.complete(id);
+      console.log('Complete response:', JSON.stringify(response, null, 2));
+      console.log('Response success:', response?.success);
+      console.log('Response data:', response?.data);
+      
+      if (response && response.success) {
+        console.log('Success! Updating conversation state...');
+        // Update local conversation state with the response data
+        const updatedConversation = response.data;
+        console.log('Updated conversation:', updatedConversation);
+        console.log('Updated conversation status:', updatedConversation?.status);
+        setConversation(updatedConversation);
+        
+        // Also reload from server to ensure we have latest data
+        try {
+          const refreshedResponse = await conversationAPI.getById(id);
+          if (refreshedResponse.success) {
+            console.log('Reloaded conversation status:', refreshedResponse.data?.status);
+            setConversation(refreshedResponse.data);
+          }
+        } catch (reloadError) {
+          console.log('Could not reload conversation, using response data:', reloadError);
+        }
+        
+        // Show success modal
+        setSuccessModal({ visible: true });
+      } else {
+        console.error('Response was not successful:', response);
+        const errorMsg = response?.message || 'Failed to complete conversation. Please try again.';
+        Alert.alert('Error', errorMsg);
+      }
+    } catch (error) {
+      console.error('Error completing conversation:', error);
+      console.error('Error details:', {
+        message: error.message,
+        status: error.status,
+        data: error.data,
+      });
+      const errorMsg = error.message || error.data?.message || 'Failed to complete conversation. Please check your connection and try again.';
+      Alert.alert('Error', errorMsg);
+    } finally {
+      setSending(false);
+    }
+  };
+
   const handleCompleteConversation = () => {
-    Alert.alert(
-      'Complete Scenario',
-      'Are you ready to finish this practice session?',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
-        },
-        {
-          text: 'Complete',
-          onPress: async () => {
-            try {
-              await conversationAPI.complete(id);
-              Alert.alert(
-                'Great Job! 🎉',
-                'Your practice session is complete. Keep practicing to build confidence!',
-                [
-                  {
-                    text: 'View History',
-                    onPress: () => router.push('/(tabs)/conversations'),
-                  },
-                  {
-                    text: 'Done',
-                    onPress: () => router.back(),
-                  },
-                ]
-              );
-            } catch (error) {
-              Alert.alert('Error', error.message || 'Failed to complete conversation');
-            }
-          },
-        },
-      ]
-    );
+    console.log('Complete button clicked');
+    setConfirmModal({ visible: true });
   };
 
   const handleUseFeedbackSuggestion = (suggestion) => {
@@ -295,6 +320,9 @@ export default function ConversationScreen() {
     );
   }
 
+  // Debug: Log conversation status
+  console.log('Conversation status:', conversation.status);
+
   return (
     <KeyboardAvoidingView
       style={styles.container}
@@ -312,14 +340,27 @@ export default function ConversationScreen() {
           </Text>
           <Text style={styles.headerSubtitle}>
             with {conversation.context.person}
+            {conversation.status === 'completed' && ' • Completed'}
           </Text>
         </View>
-        <TouchableOpacity
-          onPress={handleCompleteConversation}
-          style={styles.completeButton}
-        >
-          <Text style={styles.completeButtonText}>✓</Text>
-        </TouchableOpacity>
+        {conversation.status !== 'completed' ? (
+          <TouchableOpacity
+            onPress={() => {
+              console.log('Button pressed, calling handleCompleteConversation');
+              handleCompleteConversation();
+            }}
+            style={styles.completeButton}
+            disabled={sending}
+            activeOpacity={0.7}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <Text style={styles.completeButtonText}>✓ Done</Text>
+          </TouchableOpacity>
+        ) : (
+          <View style={[styles.completeButton, styles.completeButtonDisabled]}>
+            <Text style={styles.completeButtonText}>✓ Done</Text>
+          </View>
+        )}
       </View>
 
       {/* Context Info Banner */}
@@ -365,8 +406,15 @@ export default function ConversationScreen() {
       </ScrollView>
 
       {/* Suggestions / Input Area */}
-      <View style={styles.inputArea}>
-        {showCustomInput ? (
+      {conversation.status === 'completed' ? (
+        <View style={styles.completedBanner}>
+          <Text style={styles.completedBannerText}>
+            ✓ This conversation is complete. View insights in the Reflect tab!
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.inputArea}>
+          {showCustomInput ? (
           <View style={styles.customInputContainer}>
             <TextInput
               style={styles.customInput}
@@ -432,7 +480,8 @@ export default function ConversationScreen() {
             </ScrollView>
           </>
         )}
-      </View>
+        </View>
+      )}
 
       {/* Feedback Modal */}
       <FeedbackModal
@@ -442,6 +491,91 @@ export default function ConversationScreen() {
         improvedSuggestions={feedbackModal.improvedSuggestions}
         onUseSuggestion={handleUseFeedbackSuggestion}
       />
+
+      {/* Confirmation Modal */}
+      <Modal
+        visible={confirmModal.visible}
+        animationType="fade"
+        transparent={true}
+        onRequestClose={() => setConfirmModal({ visible: false })}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Complete Scenario</Text>
+            <Text style={styles.modalMessage}>
+              Are you ready to finish this practice session? Once completed, you can view reflective insights in the Reflect tab.
+            </Text>
+            <View style={styles.modalButtons}>
+              <TouchableOpacity
+                style={[styles.modalButton, styles.modalButtonCancel]}
+                onPress={() => setConfirmModal({ visible: false })}
+              >
+                <Text style={styles.modalButtonTextCancel}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modalButton, styles.modalButtonPrimary]}
+                onPress={() => {
+                  setConfirmModal({ visible: false });
+                  performComplete();
+                }}
+                disabled={sending}
+              >
+                {sending ? (
+                  <ActivityIndicator size="small" color={COLORS.white} />
+                ) : (
+                  <Text style={styles.modalButtonTextPrimary}>Complete</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Success Modal */}
+      <Modal
+        visible={successModal.visible}
+        animationType="fade"
+        transparent={true}
+        onRequestClose={() => setSuccessModal({ visible: false })}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitleSuccess}>Great Job! 🎉</Text>
+            <Text style={styles.modalMessage}>
+              Your practice session is complete. You can now view reflective insights in the Reflect tab!
+            </Text>
+            <View style={styles.modalButtons}>
+              <TouchableOpacity
+                style={[styles.modalButton, styles.modalButtonSecondary]}
+                onPress={() => {
+                  setSuccessModal({ visible: false });
+                  router.push('/(tabs)/conversations');
+                }}
+              >
+                <Text style={styles.modalButtonTextSecondary}>View History</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modalButton, styles.modalButtonPrimary]}
+                onPress={() => {
+                  setSuccessModal({ visible: false });
+                  router.push('/(tabs)/reflect');
+                }}
+              >
+                <Text style={styles.modalButtonTextPrimary}>View Insights</Text>
+              </TouchableOpacity>
+            </View>
+            <TouchableOpacity
+              style={styles.modalButtonLink}
+              onPress={() => {
+                setSuccessModal({ visible: false });
+                router.back();
+              }}
+            >
+              <Text style={styles.modalButtonLinkText}>Done</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -501,11 +635,16 @@ const styles = StyleSheet.create({
   },
   completeButton: {
     backgroundColor: COLORS.success,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.xs,
+    borderRadius: BORDER_RADIUS.md,
     alignItems: 'center',
     justifyContent: 'center',
+    minWidth: 60,
+  },
+  completeButtonDisabled: {
+    backgroundColor: COLORS.text.light,
+    opacity: 0.6,
   },
   completeButtonText: {
     fontSize: FONTS.sizes.md,
@@ -658,6 +797,104 @@ const styles = StyleSheet.create({
     fontSize: FONTS.sizes.sm,
     color: COLORS.dark,
     fontWeight: '600',
+  },
+  completedBanner: {
+    backgroundColor: COLORS.success + '20',
+    padding: SPACING.md,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.success,
+    alignItems: 'center',
+  },
+  completedBannerText: {
+    fontSize: FONTS.sizes.md,
+    color: COLORS.success,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: SPACING.lg,
+  },
+  modalCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: BORDER_RADIUS.xl,
+    padding: SPACING.xl,
+    width: '100%',
+    maxWidth: 400,
+    ...SHADOWS.large,
+  },
+  modalTitle: {
+    fontSize: FONTS.sizes.xl,
+    fontWeight: 'bold',
+    color: COLORS.text.primary,
+    marginBottom: SPACING.md,
+    textAlign: 'center',
+  },
+  modalTitleSuccess: {
+    fontSize: FONTS.sizes.xl,
+    fontWeight: 'bold',
+    color: COLORS.success,
+    marginBottom: SPACING.md,
+    textAlign: 'center',
+  },
+  modalMessage: {
+    fontSize: FONTS.sizes.md,
+    color: COLORS.text.secondary,
+    lineHeight: 22,
+    marginBottom: SPACING.xl,
+    textAlign: 'center',
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+    marginBottom: SPACING.md,
+  },
+  modalButton: {
+    flex: 1,
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.lg,
+    borderRadius: BORDER_RADIUS.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 48,
+  },
+  modalButtonCancel: {
+    backgroundColor: COLORS.light,
+    borderWidth: 1,
+    borderColor: COLORS.light,
+  },
+  modalButtonPrimary: {
+    backgroundColor: COLORS.primary,
+  },
+  modalButtonSecondary: {
+    backgroundColor: COLORS.secondary,
+  },
+  modalButtonTextCancel: {
+    fontSize: FONTS.sizes.md,
+    color: COLORS.text.primary,
+    fontWeight: '600',
+  },
+  modalButtonTextPrimary: {
+    fontSize: FONTS.sizes.md,
+    color: COLORS.white,
+    fontWeight: '600',
+  },
+  modalButtonTextSecondary: {
+    fontSize: FONTS.sizes.md,
+    color: COLORS.dark,
+    fontWeight: '600',
+  },
+  modalButtonLink: {
+    paddingVertical: SPACING.sm,
+    alignItems: 'center',
+  },
+  modalButtonLinkText: {
+    fontSize: FONTS.sizes.sm,
+    color: COLORS.text.secondary,
+    fontWeight: '500',
   },
 });
 

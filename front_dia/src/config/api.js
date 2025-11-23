@@ -1,29 +1,41 @@
 // API Configuration
 const API_CONFIG = {
   // Update this to your backend URL
-  // For local development: 'http://localhost:4000' or your machine's IP address
+  // For local development:
+  //   - Physical device: Use your computer's IP address (e.g., 'http://192.168.1.100:4000')
+  //   - Android emulator: 'http://10.0.2.2:4000'
+  //   - iOS simulator: 'http://localhost:4000'
+  //   - Expo Go on same network: Use your computer's local IP (find with: ipconfig on Windows, ifconfig on Mac/Linux)
   // For production: your deployed backend URL
-  BASE_URL: "http://10.21.121.109:4000",
-  API_VERSION: "/api",
+  // Change this to match your setup:
+  // - For web/emulator: 'http://localhost:4000'
+  // - For physical device: 'http://YOUR_COMPUTER_IP:4000' (run: node scripts/get-ip.js to find it)
+  // - For Android emulator: 'http://10.0.2.2:4000'
+  BASE_URL: 'http://localhost:4000',
+  API_VERSION: '/api',
   TIMEOUT: 15000,
 };
 
 export const API_ENDPOINTS = {
   AUTH: {
-    SIGNUP: "/auth/signup",
-    LOGIN: "/auth/login",
-    ME: "/auth/me",
-    FORGOT_PASSWORD: "/auth/forgot-password",
-    RESET_PASSWORD: "/auth/reset-password",
-    CHANGE_PASSWORD: "/auth/change-password",
+    SIGNUP: '/auth/signup',
+    LOGIN: '/auth/login',
+    ME: '/auth/me',
+    FORGOT_PASSWORD: '/auth/forgot-password',
+    RESET_PASSWORD: '/auth/reset-password',
+    CHANGE_PASSWORD: '/auth/change-password',
   },
   CONVERSATIONS: {
-    BASE: "/conversations",
+    BASE: '/conversations',
     START: (id) => `/conversations/${id}/start`,
     RESPOND: (id) => `/conversations/${id}/respond`,
     FEEDBACK: (id) => `/conversations/${id}/feedback`,
     COMPLETE: (id) => `/conversations/${id}/complete`,
     BY_ID: (id) => `/conversations/${id}`,
+    END: (id) => `/conversations/${id}/end`,
+    NOTES: (id) => `/conversations/${id}/notes`,
+    RATING: (id) => `/conversations/${id}/rating`,
+    ANALYZE: (id) => `/conversations/${id}/analyze`,
   },
 };
 
