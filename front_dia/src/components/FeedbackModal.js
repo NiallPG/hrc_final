@@ -7,6 +7,7 @@ import {
   ScrollView,
   TouchableOpacity,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SPACING, FONTS, BORDER_RADIUS, SHADOWS } from '../config';
 import Button from './Button';
 
@@ -22,9 +23,12 @@ const FeedbackModal = ({ visible, onClose, feedback, improvedSuggestions, onUseS
         <View style={styles.modalContent}>
           {/* Header */}
           <View style={styles.header}>
-            <Text style={styles.title}>✨ AI Feedback</Text>
+            <View style={styles.titleRow}>
+              <Ionicons name="sparkles-outline" size={24} color={COLORS.primary} />
+              <Text style={styles.title}>AI Feedback</Text>
+            </View>
             <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-              <Text style={styles.closeButtonText}>✕</Text>
+              <Ionicons name="close" size={20} color={COLORS.text.primary} />
             </TouchableOpacity>
           </View>
 
@@ -32,7 +36,10 @@ const FeedbackModal = ({ visible, onClose, feedback, improvedSuggestions, onUseS
           <ScrollView style={styles.scrollContent} showsVerticalScrollIndicator={false}>
             {/* Feedback Section */}
             <View style={styles.section}>
-              <Text style={styles.sectionTitle}>💡 How to Improve</Text>
+              <View style={styles.sectionTitleRow}>
+                <Ionicons name="bulb-outline" size={20} color={COLORS.secondary} />
+                <Text style={styles.sectionTitle}>How to Improve</Text>
+              </View>
               <View style={styles.feedbackBox}>
                 <Text style={styles.feedbackText}>{feedback}</Text>
               </View>
@@ -41,7 +48,10 @@ const FeedbackModal = ({ visible, onClose, feedback, improvedSuggestions, onUseS
             {/* Improved Suggestions */}
             {improvedSuggestions && improvedSuggestions.length > 0 && (
               <View style={styles.section}>
-                <Text style={styles.sectionTitle}>✏️ Better Ways to Say It</Text>
+                <View style={styles.sectionTitleRow}>
+                  <Ionicons name="create-outline" size={20} color={COLORS.primary} />
+                  <Text style={styles.sectionTitle}>Better Ways to Say It</Text>
+                </View>
                 {improvedSuggestions.map((suggestion, index) => {
                   const isObject = typeof suggestion === 'object';
                   const text = isObject ? suggestion.text : suggestion;
@@ -106,6 +116,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.lg,
     paddingBottom: SPACING.md,
   },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+  },
   title: {
     fontSize: FONTS.sizes.xl,
     fontWeight: 'bold',
@@ -119,10 +134,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  closeButtonText: {
-    fontSize: FONTS.sizes.lg,
-    color: COLORS.text.primary,
-  },
   scrollContent: {
     flex: 1,
     paddingHorizontal: SPACING.lg,
@@ -130,11 +141,16 @@ const styles = StyleSheet.create({
   section: {
     marginBottom: SPACING.lg,
   },
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+    marginBottom: SPACING.md,
+  },
   sectionTitle: {
     fontSize: FONTS.sizes.lg,
     fontWeight: 'bold',
     color: COLORS.text.primary,
-    marginBottom: SPACING.md,
   },
   feedbackBox: {
     backgroundColor: '#fff9e6',

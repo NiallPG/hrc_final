@@ -13,6 +13,7 @@ import {
   Modal,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SPACING, FONTS, BORDER_RADIUS, SHADOWS } from '../../config';
 import { MessageBubble, SuggestionCard, FeedbackModal } from '../../components';
 import { conversationAPI } from '../../services/api';
@@ -354,23 +355,31 @@ export default function ConversationScreen() {
             activeOpacity={0.7}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Text style={styles.completeButtonText}>✓ Done</Text>
+            <Ionicons name="checkmark" size={16} color={COLORS.white} />
+            <Text style={styles.completeButtonText}>Done</Text>
           </TouchableOpacity>
         ) : (
           <View style={[styles.completeButton, styles.completeButtonDisabled]}>
-            <Text style={styles.completeButtonText}>✓ Done</Text>
+            <Ionicons name="checkmark" size={16} color={COLORS.white} />
+            <Text style={styles.completeButtonText}>Done</Text>
           </View>
         )}
       </View>
 
       {/* Context Info Banner */}
       <View style={styles.contextBanner}>
-        <Text style={styles.contextText}>
-          📍 {conversation.context.place}
-        </Text>
-        <Text style={styles.contextText}>
-          🎯 {conversation.context.goal}
-        </Text>
+        <View style={styles.contextRow}>
+          <Ionicons name="location" size={14} color={COLORS.text.secondary} />
+          <Text style={styles.contextText}>
+            {conversation.context.place}
+          </Text>
+        </View>
+        <View style={styles.contextRow}>
+          <Ionicons name="flag" size={14} color={COLORS.text.secondary} />
+          <Text style={styles.contextText}>
+            {conversation.context.goal}
+          </Text>
+        </View>
       </View>
 
       {/* Messages */}
@@ -381,7 +390,7 @@ export default function ConversationScreen() {
       >
         {conversation.messages.length === 0 ? (
           <View style={styles.welcomeContainer}>
-            <Text style={styles.welcomeEmoji}>👋</Text>
+            <Ionicons name="hand-right-outline" size={64} color={COLORS.primary} />
             <Text style={styles.welcomeTitle}>Ready to Practice?</Text>
             <Text style={styles.welcomeText}>
               Choose a suggested response below to start the conversation, or write your own!
@@ -408,8 +417,9 @@ export default function ConversationScreen() {
       {/* Suggestions / Input Area */}
       {conversation.status === 'completed' ? (
         <View style={styles.completedBanner}>
+          <Ionicons name="checkmark-circle" size={20} color={COLORS.success} />
           <Text style={styles.completedBannerText}>
-            ✓ This conversation is complete. View insights in the Reflect tab!
+            This conversation is complete. View insights in the Reflect tab!
           </Text>
         </View>
       ) : (
@@ -453,7 +463,10 @@ export default function ConversationScreen() {
           </View>
         ) : (
           <>
-            <Text style={styles.suggestionsTitle}>💡 Choose Your Approach</Text>
+            <View style={styles.suggestionsTitleRow}>
+              <Ionicons name="bulb-outline" size={20} color={COLORS.secondary} />
+              <Text style={styles.suggestionsTitle}>Choose Your Approach</Text>
+            </View>
             <Text style={styles.suggestionsSubtitle}>
               Select a response style that feels right for this situation
             </Text>
@@ -474,7 +487,7 @@ export default function ConversationScreen() {
                 onPress={() => setShowCustomInput(true)}
                 disabled={sending}
               >
-                <Text style={styles.customButtonIcon}>✏️</Text>
+                <Ionicons name="create-outline" size={20} color={COLORS.text.primary} style={styles.customButtonIcon} />
                 <Text style={styles.customButtonText}>Write your own message</Text>
               </TouchableOpacity>
             </ScrollView>
@@ -540,7 +553,10 @@ export default function ConversationScreen() {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitleSuccess}>Great Job! 🎉</Text>
+            <View style={styles.modalTitleSuccessRow}>
+              <Ionicons name="trophy" size={28} color={COLORS.success} />
+              <Text style={styles.modalTitleSuccess}>Great Job!</Text>
+            </View>
             <Text style={styles.modalMessage}>
               Your practice session is complete. You can now view reflective insights in the Reflect tab!
             </Text>
@@ -634,11 +650,13 @@ const styles = StyleSheet.create({
     color: COLORS.text.secondary,
   },
   completeButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: COLORS.success,
     paddingHorizontal: SPACING.sm,
     paddingVertical: SPACING.xs,
     borderRadius: BORDER_RADIUS.md,
-    alignItems: 'center',
     justifyContent: 'center',
     minWidth: 60,
   },
@@ -657,10 +675,16 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: COLORS.secondary,
   },
+  contextRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+    marginBottom: 2,
+  },
   contextText: {
     fontSize: FONTS.sizes.xs,
     color: COLORS.text.secondary,
-    marginBottom: 2,
+    flex: 1,
   },
   messagesContainer: {
     flex: 1,
@@ -673,10 +697,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: SPACING.xxl,
     paddingHorizontal: SPACING.lg,
-  },
-  welcomeEmoji: {
-    fontSize: 64,
-    marginBottom: SPACING.md,
   },
   welcomeTitle: {
     fontSize: FONTS.sizes.xl,
@@ -712,11 +732,16 @@ const styles = StyleSheet.create({
     padding: SPACING.md,
     maxHeight: '50%',
   },
+  suggestionsTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+    marginBottom: SPACING.xs,
+  },
   suggestionsTitle: {
     fontSize: FONTS.sizes.md,
     fontWeight: 'bold',
     color: COLORS.text.primary,
-    marginBottom: SPACING.xs,
   },
   suggestionsSubtitle: {
     fontSize: FONTS.sizes.sm,
@@ -740,7 +765,6 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
   },
   customButtonIcon: {
-    fontSize: FONTS.sizes.lg,
     marginRight: SPACING.sm,
   },
   customButtonText: {
@@ -799,17 +823,21 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   completedBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
     backgroundColor: COLORS.success + '20',
     padding: SPACING.md,
     borderTopWidth: 1,
     borderTopColor: COLORS.success,
-    alignItems: 'center',
+    justifyContent: 'center',
   },
   completedBannerText: {
     fontSize: FONTS.sizes.md,
     color: COLORS.success,
     fontWeight: '600',
     textAlign: 'center',
+    flex: 1,
   },
   modalOverlay: {
     flex: 1,
@@ -833,11 +861,17 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.md,
     textAlign: 'center',
   },
+  modalTitleSuccessRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.xs,
+    marginBottom: SPACING.md,
+  },
   modalTitleSuccess: {
     fontSize: FONTS.sizes.xl,
     fontWeight: 'bold',
     color: COLORS.success,
-    marginBottom: SPACING.md,
     textAlign: 'center',
   },
   modalMessage: {

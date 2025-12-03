@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SPACING, FONTS, BORDER_RADIUS, SHADOWS } from '../config';
 
 export default function InsightCard({ 
@@ -24,9 +25,13 @@ export default function InsightCard({
     return (
       <View style={styles.starsContainer}>
         {[1, 2, 3, 4, 5].map((star) => (
-          <Text key={star} style={styles.star}>
-            {star <= rating ? '★' : '☆'}
-          </Text>
+          <Ionicons 
+            key={star} 
+            name={star <= rating ? 'star' : 'star-outline'}
+            size={18}
+            color={COLORS.secondary}
+            style={styles.star}
+          />
         ))}
       </View>
     );
@@ -45,7 +50,8 @@ export default function InsightCard({
           </Text>
           {hasAnalysis && (
             <View style={styles.badge}>
-              <Text style={styles.badgeText}>✓ Analyzed</Text>
+              <Ionicons name="checkmark-circle" size={14} color={COLORS.white} />
+              <Text style={styles.badgeText}>Analyzed</Text>
             </View>
           )}
         </View>
@@ -90,6 +96,9 @@ const styles = StyleSheet.create({
     marginRight: SPACING.sm,
   },
   badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: COLORS.success,
     paddingHorizontal: SPACING.sm,
     paddingVertical: 2,
@@ -122,8 +131,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   star: {
-    fontSize: FONTS.sizes.md,
-    color: COLORS.secondary,
     marginLeft: 2,
   },
 });

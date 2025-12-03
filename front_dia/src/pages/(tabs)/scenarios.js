@@ -10,6 +10,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SPACING, FONTS, BORDER_RADIUS, SHADOWS } from '../../config';
 import { ScenarioCreationModal, DebugAuthButtons } from '../../components';
 import { conversationAPI } from '../../services/api';
@@ -36,7 +37,7 @@ export default function ScenariosScreen() {
   const templates = [
     {
       title: 'Request a Raise',
-      icon: '💰',
+      icon: 'cash-outline',
       description: 'Practice asking for a salary increase',
       context: {
         place: 'Manager\'s office',
@@ -48,7 +49,7 @@ export default function ScenariosScreen() {
     },
     {
       title: 'Address Missed Deadline',
-      icon: '📅',
+      icon: 'calendar-outline',
       description: 'Handle a difficult conversation about delays',
       context: {
         place: 'Conference room',
@@ -60,7 +61,7 @@ export default function ScenariosScreen() {
     },
     {
       title: 'Conflict Resolution',
-      icon: '🤝',
+      icon: 'people-outline',
       description: 'Resolve a disagreement with a colleague',
       context: {
         place: 'Office common area',
@@ -72,7 +73,7 @@ export default function ScenariosScreen() {
     },
     {
       title: 'Feedback Discussion',
-      icon: '📊',
+      icon: 'stats-chart-outline',
       description: 'Receive and respond to performance feedback',
       context: {
         place: 'Manager\'s office',
@@ -186,11 +187,22 @@ export default function ScenariosScreen() {
   const getStatusText = (status) => {
     switch (status) {
       case 'completed':
-        return '✓ Completed';
+        return 'Completed';
       case 'active':
-        return '▶ In Progress';
+        return 'In Progress';
       default:
-        return '• Draft';
+        return 'Draft';
+    }
+  };
+
+  const getStatusIconName = (status) => {
+    switch (status) {
+      case 'completed':
+        return 'checkmark-circle';
+      case 'active':
+        return 'play';
+      default:
+        return 'ellipse';
     }
   };
 
@@ -231,7 +243,10 @@ export default function ScenariosScreen() {
 
         {/* Templates Section */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>🎯 Quick Start Templates</Text>
+          <View style={styles.sectionTitleRow}>
+            <Ionicons name="flag" size={20} color={COLORS.primary} />
+            <Text style={styles.sectionTitle}>Quick Start Templates</Text>
+          </View>
           <Text style={styles.sectionDescription}>
             Choose from common workplace scenarios
           </Text>
@@ -243,7 +258,7 @@ export default function ScenariosScreen() {
                 onPress={() => handleTemplateSelect(template)}
                 activeOpacity={0.7}
               >
-                <Text style={styles.templateIcon}>{template.icon}</Text>
+                <Ionicons name={template.icon} size={32} color={COLORS.primary} style={styles.templateIcon} />
                 <Text style={styles.templateTitle}>{template.title}</Text>
                 <Text style={styles.templateDescription} numberOfLines={2}>
                   {template.description}
@@ -255,10 +270,13 @@ export default function ScenariosScreen() {
 
         {/* My Scenarios Section */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>📝 My Scenarios</Text>
+          <View style={styles.sectionTitleRow}>
+            <Ionicons name="document-text" size={20} color={COLORS.primary} />
+            <Text style={styles.sectionTitle}>My Scenarios</Text>
+          </View>
           {scenarios.length === 0 ? (
             <View style={styles.emptyState}>
-              <Text style={styles.emptyStateIcon}>💭</Text>
+              <Ionicons name="chatbubbles-outline" size={64} color={COLORS.text.light} />
               <Text style={styles.emptyStateTitle}>No scenarios yet</Text>
               <Text style={styles.emptyStateText}>
                 Create your first practice scenario or choose from a template above
@@ -286,6 +304,11 @@ export default function ScenariosScreen() {
                       { backgroundColor: getStatusColor(scenario.status) + '20' },
                     ]}
                   >
+                    <Ionicons 
+                      name={getStatusIconName(scenario.status)} 
+                      size={12} 
+                      color={getStatusColor(scenario.status)} 
+                    />
                     <Text
                       style={[
                         styles.statusText,
@@ -297,16 +320,25 @@ export default function ScenariosScreen() {
                   </View>
                 </View>
                 <View style={styles.scenarioDetails}>
-                  <Text style={styles.scenarioDetail}>
-                    👤 {scenario.context.person || 'N/A'}
-                    {scenario.context.personRole ? ` (${scenario.context.personRole})` : ''}
-                  </Text>
-                  <Text style={styles.scenarioDetail}>
-                    📍 {scenario.context.place || 'N/A'}
-                  </Text>
-                  <Text style={styles.scenarioDetail}>
-                    💬 {scenario.messages?.length || 0} messages
-                  </Text>
+                  <View style={styles.detailRow}>
+                    <Ionicons name="person-outline" size={16} color={COLORS.text.secondary} />
+                    <Text style={styles.scenarioDetail}>
+                      {scenario.context.person || 'N/A'}
+                      {scenario.context.personRole ? ` (${scenario.context.personRole})` : ''}
+                    </Text>
+                  </View>
+                  <View style={styles.detailRow}>
+                    <Ionicons name="location-outline" size={16} color={COLORS.text.secondary} />
+                    <Text style={styles.scenarioDetail}>
+                      {scenario.context.place || 'N/A'}
+                    </Text>
+                  </View>
+                  <View style={styles.detailRow}>
+                    <Ionicons name="chatbubble-outline" size={16} color={COLORS.text.secondary} />
+                    <Text style={styles.scenarioDetail}>
+                      {scenario.messages?.length || 0} messages
+                    </Text>
+                  </View>
                 </View>
                 <Text style={styles.scenarioDate}>
                   {new Date(scenario.updatedAt).toLocaleDateString('en-US', {
@@ -392,11 +424,16 @@ const styles = StyleSheet.create({
   section: {
     marginBottom: SPACING.xl,
   },
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+    marginBottom: SPACING.xs,
+  },
   sectionTitle: {
     fontSize: FONTS.sizes.lg,
     fontWeight: 'bold',
     color: COLORS.text.primary,
-    marginBottom: SPACING.xs,
   },
   sectionDescription: {
     fontSize: FONTS.sizes.sm,
@@ -418,7 +455,6 @@ const styles = StyleSheet.create({
     ...SHADOWS.small,
   },
   templateIcon: {
-    fontSize: 32,
     marginBottom: SPACING.xs,
   },
   templateTitle: {
@@ -435,10 +471,6 @@ const styles = StyleSheet.create({
   emptyState: {
     alignItems: 'center',
     paddingVertical: SPACING.xxl,
-  },
-  emptyStateIcon: {
-    fontSize: 64,
-    marginBottom: SPACING.md,
   },
   emptyStateTitle: {
     fontSize: FONTS.sizes.lg,
@@ -487,6 +519,9 @@ const styles = StyleSheet.create({
     marginRight: SPACING.sm,
   },
   statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingHorizontal: SPACING.sm,
     paddingVertical: 4,
     borderRadius: BORDER_RADIUS.sm,
@@ -498,10 +533,16 @@ const styles = StyleSheet.create({
   scenarioDetails: {
     marginBottom: SPACING.xs,
   },
+  detailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 4,
+    gap: SPACING.xs,
+  },
   scenarioDetail: {
     fontSize: FONTS.sizes.sm,
     color: COLORS.text.secondary,
-    marginBottom: 2,
+    flex: 1,
   },
   scenarioDate: {
     fontSize: FONTS.sizes.xs,

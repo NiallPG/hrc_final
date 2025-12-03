@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   TextInput,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SPACING, FONTS, BORDER_RADIUS, SHADOWS } from '../config';
 
 export default function ConversationAnalysisModal({
@@ -39,13 +40,13 @@ export default function ConversationAnalysisModal({
     }
   };
 
-  const renderSection = (title, items, icon) => {
+  const renderSection = (title, items, iconName, iconColor = COLORS.primary) => {
     if (!items || items.length === 0) return null;
     
     return (
       <View style={styles.section}>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionIcon}>{icon}</Text>
+          <Ionicons name={iconName} size={20} color={iconColor} style={styles.sectionIcon} />
           <Text style={styles.sectionTitle}>{title}</Text>
         </View>
         {items.map((item, index) => (
@@ -72,8 +73,8 @@ export default function ConversationAnalysisModal({
             <Text style={styles.modalTitle} numberOfLines={2}>
               {conversation?.title}
             </Text>
-            <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-              <Text style={styles.closeButtonText}>✕</Text>
+              <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+              <Ionicons name="close" size={24} color={COLORS.text.secondary} />
             </TouchableOpacity>
           </View>
 
@@ -88,12 +89,11 @@ export default function ConversationAnalysisModal({
                     onPress={() => handleRating(star)}
                     style={styles.starButton}
                   >
-                    <Text style={[
-                      styles.starLarge,
-                      star <= rating && styles.starFilled
-                    ]}>
-                      {star <= rating ? '★' : '☆'}
-                    </Text>
+                    <Ionicons 
+                      name={star <= rating ? 'star' : 'star-outline'}
+                      size={32}
+                      color={star <= rating ? COLORS.secondary : COLORS.light}
+                    />
                   </TouchableOpacity>
                 ))}
               </View>
@@ -156,8 +156,9 @@ export default function ConversationAnalysisModal({
                 style={styles.analyzeButton}
                 onPress={onAnalyze}
               >
+                <Ionicons name="sparkles" size={20} color={COLORS.white} />
                 <Text style={styles.analyzeButtonText}>
-                  ✨ Generate AI Analysis
+                  Generate AI Analysis
                 </Text>
               </TouchableOpacity>
             )}
@@ -185,23 +186,25 @@ export default function ConversationAnalysisModal({
                 )}
 
                 {/* Strengths */}
-                {renderSection('Strengths', analysis.strengths, '💪')}
+                {renderSection('Strengths', analysis.strengths, 'fitness-outline', COLORS.success)}
 
                 {/* Areas for Improvement */}
                 {renderSection(
                   'Areas for Improvement',
                   analysis.areasForImprovement,
-                  '📈'
+                  'trending-up-outline',
+                  COLORS.primary
                 )}
 
                 {/* Key Takeaways */}
-                {renderSection('Key Takeaways', analysis.keyTakeaways, '💡')}
+                {renderSection('Key Takeaways', analysis.keyTakeaways, 'bulb-outline', COLORS.secondary)}
 
                 {/* Practice Recommendations */}
                 {renderSection(
                   'Practice Recommendations',
                   analysis.practiceRecommendations,
-                  '🎯'
+                  'flag-outline',
+                  COLORS.primary
                 )}
               </View>
             )}
@@ -243,10 +246,6 @@ const styles = StyleSheet.create({
   closeButton: {
     padding: SPACING.xs,
   },
-  closeButtonText: {
-    fontSize: FONTS.sizes.xl,
-    color: COLORS.text.secondary,
-  },
   scrollView: {
     flex: 1,
   },
@@ -267,13 +266,6 @@ const styles = StyleSheet.create({
   },
   starButton: {
     padding: SPACING.xs,
-  },
-  starLarge: {
-    fontSize: 32,
-    color: COLORS.light,
-  },
-  starFilled: {
-    color: COLORS.secondary,
   },
   notesSection: {
     padding: SPACING.lg,
@@ -345,11 +337,14 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
   },
   analyzeButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.xs,
     margin: SPACING.lg,
     backgroundColor: COLORS.primary,
     padding: SPACING.md,
     borderRadius: BORDER_RADIUS.lg,
-    alignItems: 'center',
     ...SHADOWS.medium,
   },
   analyzeButtonText: {
@@ -396,7 +391,6 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.sm,
   },
   sectionIcon: {
-    fontSize: FONTS.sizes.lg,
     marginRight: SPACING.sm,
   },
   sectionTitle: {

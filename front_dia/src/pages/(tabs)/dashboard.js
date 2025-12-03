@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { COLORS, SPACING, FONTS, BORDER_RADIUS, SHADOWS } from '../../config';
 import { conversationAPI } from '../../services/api';
@@ -104,8 +105,10 @@ export default function DashboardScreen() {
     >
       {/* Welcome Header */}
       <View style={styles.header}>
-        <View>
-          <Text style={styles.greeting}>{getGreeting()}, {getUserName()}! 👋</Text>
+        <View style={styles.headerGreetingRow}>
+          <Text style={styles.greeting}>
+            {getGreeting()}, {getUserName()}!
+          </Text>
           <Text style={styles.subtitle}>Ready to practice your conversations?</Text>
         </View>
       </View>
@@ -117,7 +120,12 @@ export default function DashboardScreen() {
           onPress={() => router.push('/(tabs)/scenarios')}
           activeOpacity={0.8}
         >
-          <Text style={styles.actionIcon}>🚀</Text>
+          <Ionicons
+            name="rocket-outline"
+            size={32}
+            color={COLORS.white}
+            style={styles.actionIcon}
+          />
           <Text style={[styles.actionText, styles.primaryActionText]}>Start Practice</Text>
         </TouchableOpacity>
         <TouchableOpacity
@@ -125,7 +133,12 @@ export default function DashboardScreen() {
           onPress={() => router.push('/(tabs)/conversations')}
           activeOpacity={0.8}
         >
-          <Text style={styles.actionIcon}>📚</Text>
+          <Ionicons
+            name="book-outline"
+            size={32}
+            color={COLORS.primary}
+            style={styles.actionIcon}
+          />
           <Text style={styles.actionText}>View History</Text>
         </TouchableOpacity>
       </View>
@@ -156,7 +169,15 @@ export default function DashboardScreen() {
       {/* Progress Insight */}
       {stats.total > 0 && (
         <View style={styles.insightCard}>
-          <Text style={styles.insightTitle}>📊 Completion Rate</Text>
+          <View style={styles.insightTitleRow}>
+            <Ionicons
+              name="stats-chart-outline"
+              size={20}
+              color={COLORS.primary}
+              style={styles.insightIcon}
+            />
+            <Text style={styles.insightTitle}>Completion Rate</Text>
+          </View>
           <View style={styles.progressBarContainer}>
             <View style={styles.progressBarBackground}>
               <View
@@ -170,15 +191,13 @@ export default function DashboardScreen() {
               <Text style={styles.ratingLabel}>Average Rating:</Text>
               <View style={styles.starsContainer}>
                 {[1, 2, 3, 4, 5].map((star) => (
-                  <Text
+                  <Ionicons
                     key={star}
-                    style={[
-                      styles.star,
-                      star <= Math.round(parseFloat(stats.avgRating)) && styles.starFilled,
-                    ]}
-                  >
-                    {star <= Math.round(parseFloat(stats.avgRating)) ? '★' : '☆'}
-                  </Text>
+                    name={star <= Math.round(parseFloat(stats.avgRating)) ? 'star' : 'star-outline'}
+                    size={18}
+                    color={star <= Math.round(parseFloat(stats.avgRating)) ? COLORS.secondary : COLORS.light}
+                    style={styles.star}
+                  />
                 ))}
                 <Text style={styles.ratingValue}> {stats.avgRating}</Text>
               </View>
@@ -206,11 +225,18 @@ export default function DashboardScreen() {
               <View style={styles.conversationHeader}>
                 <Text style={styles.conversationTitle}>{conversation.title}</Text>
                 <View style={styles.activeBadge}>
-                  <Text style={styles.activeBadgeText}>▶ Active</Text>
+                  <Ionicons name="play" size={10} color={COLORS.primary} />
+                  <Text style={styles.activeBadgeText}>Active</Text>
                 </View>
               </View>
               <Text style={styles.conversationDetail}>
-                💬 {conversation.messages?.length || 0} messages
+                <Ionicons
+                  name="chatbubble-ellipses-outline"
+                  size={14}
+                  color={COLORS.text.secondary}
+                  style={styles.inlineIcon}
+                />{' '}
+                {conversation.messages?.length || 0} messages
               </Text>
               <Text style={styles.conversationDate}>
                 Updated {new Date(conversation.updatedAt).toLocaleDateString('en-US', {
@@ -252,6 +278,11 @@ export default function DashboardScreen() {
                     },
                   ]}
                 >
+                  <Ionicons 
+                    name={conversation.status === 'completed' ? 'checkmark-circle' : 'play'}
+                    size={12}
+                    color={conversation.status === 'completed' ? COLORS.success : COLORS.primary}
+                  />
                   <Text
                     style={[
                       styles.statusBadgeText,
@@ -263,13 +294,18 @@ export default function DashboardScreen() {
                       },
                     ]}
                   >
-                    {conversation.status === 'completed' ? '✓' : '▶'}{' '}
                     {conversation.status === 'completed' ? 'Completed' : 'Active'}
                   </Text>
                 </View>
               </View>
               <Text style={styles.conversationDetail}>
-                💬 {conversation.messages?.length || 0} messages
+                <Ionicons
+                  name="chatbubble-ellipses-outline"
+                  size={14}
+                  color={COLORS.text.secondary}
+                  style={styles.inlineIcon}
+                />{' '}
+                {conversation.messages?.length || 0} messages
               </Text>
               <Text style={styles.conversationDate}>
                 {new Date(conversation.updatedAt).toLocaleDateString('en-US', {
@@ -286,7 +322,12 @@ export default function DashboardScreen() {
       {/* Empty State */}
       {conversations.length === 0 && (
         <View style={styles.emptyState}>
-          <Text style={styles.emptyIcon}>💭</Text>
+          <Ionicons
+            name="chatbubble-ellipses-outline"
+            size={64}
+            color={COLORS.primary}
+            style={styles.emptyIcon}
+          />
           <Text style={styles.emptyTitle}>Welcome to Dialogix!</Text>
           <Text style={styles.emptyText}>
             Start practicing workplace conversations to build confidence and improve your
@@ -304,7 +345,12 @@ export default function DashboardScreen() {
       {/* Motivational Tip */}
       {stats.total > 0 && (
         <View style={styles.tipCard}>
-          <Text style={styles.tipIcon}>💡</Text>
+          <Ionicons
+            name="bulb-outline"
+            size={24}
+            color={COLORS.secondary}
+            style={styles.tipIcon}
+          />
           <Text style={styles.tipText}>
             {stats.completed === 0
               ? 'Complete your first conversation to unlock insights and reflections!'
@@ -342,10 +388,17 @@ const styles = StyleSheet.create({
   header: {
     marginBottom: SPACING.xl,
   },
+  headerGreetingRow: {
+    flexDirection: 'column',
+    gap: SPACING.xs,
+  },
   greeting: {
     fontSize: FONTS.sizes.xxl,
     fontWeight: 'bold',
     color: COLORS.text.primary,
+    marginBottom: SPACING.xs,
+  },
+  greetingIcon: {
     marginBottom: SPACING.xs,
   },
   subtitle: {
@@ -375,7 +428,6 @@ const styles = StyleSheet.create({
     borderColor: COLORS.light,
   },
   actionIcon: {
-    fontSize: 32,
     marginBottom: SPACING.xs,
   },
   actionText: {
@@ -430,7 +482,14 @@ const styles = StyleSheet.create({
     fontSize: FONTS.sizes.md,
     fontWeight: '600',
     color: COLORS.text.primary,
+  },
+  insightTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     marginBottom: SPACING.md,
+  },
+  insightIcon: {
+    marginRight: SPACING.xs,
   },
   progressBarContainer: {
     flexDirection: 'row',
@@ -471,11 +530,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   star: {
-    fontSize: FONTS.sizes.md,
-    color: COLORS.light,
-  },
-  starFilled: {
-    color: COLORS.secondary,
+    marginLeft: 2,
   },
   ratingValue: {
     fontSize: FONTS.sizes.sm,
@@ -520,6 +575,9 @@ const styles = StyleSheet.create({
     marginRight: SPACING.sm,
   },
   activeBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: COLORS.primary + '20',
     paddingHorizontal: SPACING.sm,
     paddingVertical: 4,
@@ -531,6 +589,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingHorizontal: SPACING.sm,
     paddingVertical: 4,
     borderRadius: BORDER_RADIUS.sm,
@@ -544,6 +605,9 @@ const styles = StyleSheet.create({
     color: COLORS.text.secondary,
     marginBottom: SPACING.xs,
   },
+  inlineIcon: {
+    marginRight: 4,
+  },
   conversationDate: {
     fontSize: FONTS.sizes.xs,
     color: COLORS.text.light,
@@ -553,7 +617,6 @@ const styles = StyleSheet.create({
     paddingVertical: SPACING.xxl,
   },
   emptyIcon: {
-    fontSize: 64,
     marginBottom: SPACING.md,
   },
   emptyTitle: {
@@ -592,7 +655,6 @@ const styles = StyleSheet.create({
     borderLeftColor: COLORS.secondary,
   },
   tipIcon: {
-    fontSize: 24,
     marginRight: SPACING.sm,
   },
   tipText: {

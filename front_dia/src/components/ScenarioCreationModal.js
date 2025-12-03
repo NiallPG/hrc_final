@@ -11,6 +11,7 @@ import {
   Platform,
   Alert,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SPACING, FONTS, BORDER_RADIUS, SHADOWS } from '../config';
 import Button from './Button';
 
@@ -223,7 +224,7 @@ const ScenarioCreationModal = ({ visible, onClose, onCreate }) => {
           {/* Header */}
           <View style={styles.header}>
             <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-              <Text style={styles.closeButtonText}>✕</Text>
+              <Ionicons name="close" size={24} color={COLORS.text.primary} />
             </TouchableOpacity>
             <Text style={styles.modalTitle}>Create Practice Scenario</Text>
             <View style={styles.placeholder} />
@@ -306,10 +307,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.light,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  closeButtonText: {
-    fontSize: FONTS.sizes.lg,
-    color: COLORS.text.primary,
   },
   modalTitle: {
     fontSize: FONTS.sizes.lg,

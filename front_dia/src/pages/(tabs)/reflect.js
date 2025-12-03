@@ -10,6 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SPACING, FONTS, BORDER_RADIUS, SHADOWS } from '../../config';
 import { conversationAPI } from '../../services/api';
 import InsightCard from '../../components/InsightCard';
@@ -252,7 +253,7 @@ export default function ReflectScreen() {
           {/* Conversations List */}
           {conversations.length === 0 ? (
             <View style={styles.emptyState}>
-              <Text style={styles.emptyIcon}>💭</Text>
+              <Ionicons name="chatbubbles-outline" size={64} color={COLORS.text.light} />
               <Text style={styles.emptyTitle}>No Completed Conversations</Text>
               <Text style={styles.emptyText}>
                 Complete a practice conversation to see insights and reflections here.
@@ -363,10 +364,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: SPACING.xxl,
     marginTop: SPACING.xxl,
-  },
-  emptyIcon: {
-    fontSize: 64,
-    marginBottom: SPACING.md,
   },
   emptyTitle: {
     fontSize: FONTS.sizes.xl,

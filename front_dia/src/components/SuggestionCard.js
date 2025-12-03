@@ -1,5 +1,6 @@
 import React from 'react';
 import { TouchableOpacity, Text, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SPACING, FONTS, BORDER_RADIUS, SHADOWS } from '../config';
 
 const getToneColor = (tone) => {
@@ -16,18 +17,18 @@ const getToneColor = (tone) => {
   return colors[tone] || '#718096';
 };
 
-const getToneEmoji = (tone) => {
-  const emojis = {
-    Professional: '💼',
-    Friendly: '🤝',
-    Direct: '🎯',
-    Diplomatic: '🕊️',
-    Assertive: '💪',
-    Empathetic: '❤️',
-    Casual: '😊',
-    Analytical: '📊',
+const getToneIcon = (tone) => {
+  const icons = {
+    Professional: 'briefcase-outline',
+    Friendly: 'people-outline',
+    Direct: 'arrow-forward-circle-outline',
+    Diplomatic: 'leaf-outline',
+    Assertive: 'fitness-outline',
+    Empathetic: 'heart-outline',
+    Casual: 'happy-outline',
+    Analytical: 'stats-chart-outline',
   };
-  return emojis[tone] || '💬';
+  return icons[tone] || 'chatbubble-outline';
 };
 
 const SuggestionCard = ({ suggestion, onPress, disabled }) => {
@@ -45,7 +46,11 @@ const SuggestionCard = ({ suggestion, onPress, disabled }) => {
       activeOpacity={0.7}
     >
       <View style={styles.iconContainer}>
-        <Text style={styles.icon}>{tone ? getToneEmoji(tone) : '💬'}</Text>
+        <Ionicons 
+          name={tone ? getToneIcon(tone) : 'chatbubble-outline'} 
+          size={24} 
+          color={tone ? getToneColor(tone) : COLORS.text.secondary} 
+        />
       </View>
       <View style={styles.content}>
         {tone && (
@@ -86,9 +91,6 @@ const styles = StyleSheet.create({
   iconContainer: {
     marginRight: SPACING.sm,
     marginTop: 2,
-  },
-  icon: {
-    fontSize: FONTS.sizes.lg,
   },
   content: {
     flex: 1,

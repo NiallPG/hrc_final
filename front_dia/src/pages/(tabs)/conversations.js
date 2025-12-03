@@ -10,6 +10,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SPACING, FONTS, BORDER_RADIUS, SHADOWS } from '../../config';
 import { conversationAPI } from '../../services/api';
 
@@ -97,14 +98,14 @@ export default function ConversationsScreen() {
     }
   };
 
-  const getStatusIcon = (status) => {
+  const getStatusIconName = (status) => {
     switch (status) {
       case 'completed':
-        return '✓';
+        return 'checkmark-circle';
       case 'active':
-        return '▶';
+        return 'play';
       default:
-        return '•';
+        return 'ellipse';
     }
   };
 
@@ -205,7 +206,7 @@ export default function ConversationsScreen() {
         <View style={styles.section}>
           {filteredConversations.length === 0 ? (
             <View style={styles.emptyState}>
-              <Text style={styles.emptyStateIcon}>📝</Text>
+              <Ionicons name="document-text-outline" size={64} color={COLORS.text.light} />
               <Text style={styles.emptyStateTitle}>
                 {filter === 'all' ? 'No conversations yet' : `No ${filter} conversations`}
               </Text>
@@ -240,31 +241,47 @@ export default function ConversationsScreen() {
                         { backgroundColor: getStatusColor(conversation.status) },
                       ]}
                     >
-                      <Text style={styles.statusIcon}>{getStatusIcon(conversation.status)}</Text>
+                      <Ionicons 
+                        name={getStatusIconName(conversation.status)} 
+                        size={12} 
+                        color={COLORS.white} 
+                      />
                     </View>
                   </View>
                   <Text style={styles.statusLabel}>{getStatusText(conversation.status)}</Text>
                 </View>
 
                 <View style={styles.conversationDetails}>
-                  <Text style={styles.conversationDetail}>
-                    👤 {conversation.context.person || 'N/A'}
-                    {conversation.context.personRole ? ` (${conversation.context.personRole})` : ''}
-                  </Text>
-                  <Text style={styles.conversationDetail}>
-                    📍 {conversation.context.place || 'N/A'}
-                  </Text>
-                  {conversation.context.goal && (
-                    <Text style={styles.conversationGoal} numberOfLines={2}>
-                      🎯 {conversation.context.goal}
+                  <View style={styles.detailRow}>
+                    <Ionicons name="person-outline" size={16} color={COLORS.text.secondary} />
+                    <Text style={styles.conversationDetail}>
+                      {conversation.context.person || 'N/A'}
+                      {conversation.context.personRole ? ` (${conversation.context.personRole})` : ''}
                     </Text>
+                  </View>
+                  <View style={styles.detailRow}>
+                    <Ionicons name="location-outline" size={16} color={COLORS.text.secondary} />
+                    <Text style={styles.conversationDetail}>
+                      {conversation.context.place || 'N/A'}
+                    </Text>
+                  </View>
+                  {conversation.context.goal && (
+                    <View style={styles.detailRow}>
+                      <Ionicons name="flag-outline" size={16} color={COLORS.text.secondary} />
+                      <Text style={styles.conversationGoal} numberOfLines={2}>
+                        {conversation.context.goal}
+                      </Text>
+                    </View>
                   )}
                 </View>
 
                 <View style={styles.conversationFooter}>
-                  <Text style={styles.messageCount}>
-                    💬 {conversation.messages?.length || 0} messages
-                  </Text>
+                  <View style={styles.detailRow}>
+                    <Ionicons name="chatbubble-outline" size={14} color={COLORS.text.secondary} />
+                    <Text style={styles.messageCount}>
+                      {conversation.messages?.length || 0} messages
+                    </Text>
+                  </View>
                   <Text style={styles.conversationDate}>
                     {new Date(conversation.updatedAt).toLocaleDateString('en-US', {
                       month: 'short',
@@ -296,7 +313,7 @@ export default function ConversationsScreen() {
                     }}
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   >
-                    <Text style={styles.deleteButtonText}>🗑️</Text>
+                    <Ionicons name="trash-outline" size={20} color={COLORS.error} />
                   </TouchableOpacity>
                 </View>
               </TouchableOpacity>
@@ -421,10 +438,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: SPACING.xxl,
   },
-  emptyStateIcon: {
-    fontSize: 64,
-    marginBottom: SPACING.md,
-  },
   emptyStateTitle: {
     fontSize: FONTS.sizes.lg,
     fontWeight: 'bold',
@@ -481,10 +494,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  statusIcon: {
-    fontSize: FONTS.sizes.xs,
-    color: COLORS.white,
-  },
   statusLabel: {
     fontSize: FONTS.sizes.xs,
     color: COLORS.text.secondary,
@@ -492,10 +501,16 @@ const styles = StyleSheet.create({
   conversationDetails: {
     marginBottom: SPACING.sm,
   },
+  detailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 4,
+    gap: SPACING.xs,
+  },
   conversationDetail: {
     fontSize: FONTS.sizes.sm,
     color: COLORS.text.secondary,
-    marginBottom: 2,
+    flex: 1,
   },
   conversationGoal: {
     fontSize: FONTS.sizes.sm,
@@ -545,8 +560,5 @@ const styles = StyleSheet.create({
     minWidth: 32,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  deleteButtonText: {
-    fontSize: FONTS.sizes.md,
   },
 });
