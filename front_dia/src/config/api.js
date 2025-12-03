@@ -11,22 +11,22 @@ const API_CONFIG = {
   // - For web/emulator: 'http://localhost:4000'
   // - For physical device: 'http://YOUR_COMPUTER_IP:4000' (run: node scripts/get-ip.js to find it)
   // - For Android emulator: 'http://10.0.2.2:4000'
-  BASE_URL: 'http://10.21.147.45:4000',
-  API_VERSION: '/api',
+  BASE_URL: "http://10.0.0.223:4000",
+  API_VERSION: "/api",
   TIMEOUT: 15000,
 };
 
 export const API_ENDPOINTS = {
   AUTH: {
-    SIGNUP: '/auth/signup',
-    LOGIN: '/auth/login',
-    ME: '/auth/me',
-    FORGOT_PASSWORD: '/auth/forgot-password',
-    RESET_PASSWORD: '/auth/reset-password',
-    CHANGE_PASSWORD: '/auth/change-password',
+    SIGNUP: "/auth/signup",
+    LOGIN: "/auth/login",
+    ME: "/auth/me",
+    FORGOT_PASSWORD: "/auth/forgot-password",
+    RESET_PASSWORD: "/auth/reset-password",
+    CHANGE_PASSWORD: "/auth/change-password",
   },
   CONVERSATIONS: {
-    BASE: '/conversations',
+    BASE: "/conversations",
     START: (id) => `/conversations/${id}/start`,
     RESPOND: (id) => `/conversations/${id}/respond`,
     FEEDBACK: (id) => `/conversations/${id}/feedback`,

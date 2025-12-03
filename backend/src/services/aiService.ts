@@ -1,3 +1,20 @@
+/**
+ * AI SERVICE - Leadership Storytelling Framework Integration
+ * ===========================================================
+ * This service implements the three Leadership Storytelling Frameworks:
+ *
+ * 1. PEAK STORYTELLING: Past-Current-Future temporal layers + Leadership Archetypes
+ * 2. STORYTELLING FLOW PROCESS: Consciousness → Execution → Feedback loops
+ * 3. BEHAVIOR-OVER-TIME: 5-stage developmental progression (Intention → Cultural Consciousness)
+ *
+ * Framework is applied to:
+ * - User Suggestions (archetype-based with P-C-F integration)
+ * - Feedback Analysis (storytelling effectiveness assessment)
+ * - Conversation Analysis (comprehensive framework evaluation + developmental stage)
+ *
+ * Exception: Role-play responses remain realistic and framework-independent
+ */
+
 import OpenAI from "openai";
 import { IContext, IMessage } from "../models/Conversation";
 import {
@@ -25,17 +42,25 @@ const getOpenAIClient = (): OpenAI => {
 
 interface SuggestionItem {
   text: string;
-  tone: string;
+  archetype: string; // Leadership archetype (Caregiver, Hero, Sage, etc.)
   description: string;
+  storytellingLayer?: string; // How it integrates P-C-F layers
 }
 
 interface SuggestionResponse {
   suggestions: SuggestionItem[];
 }
 
+interface ImprovedSuggestionItem {
+  text: string;
+  archetype: string;
+  description: string;
+  storytellingImprovement?: string;
+}
+
 interface FeedbackResponse {
   feedback: string;
-  improvedSuggestions: SuggestionItem[];
+  improvedSuggestions: ImprovedSuggestionItem[];
 }
 
 interface OtherPersonResponse {
@@ -45,30 +70,49 @@ interface OtherPersonResponse {
 interface KeyMoment {
   moment: string;
   analysis: string;
+  frameworkInsight?: string; // Which framework principle this illustrates
   impact: "positive" | "negative";
 }
 
 interface ConversationAnalysisResponse {
   overallScore: number;
+  developmentalStage?: string; // Behavior-Over-Time stage assessment
   summary: string;
+  storytellingEffectiveness?: {
+    temporalIntegration: string; // Past-Current-Future integration
+    archetypeAlignment: string; // Which archetypes used and effectiveness
+    narrativeClarity: string; // Clarity vs "raking through"
+    audienceAdaptation: string; // Adaptation to other person's needs
+  };
   strengths: string[];
   areasForImprovement: string[];
   communicationPatterns: {
-    tone: string;
-    clarity: string;
-    empathy: string;
-    assertiveness: string;
+    narrativeArchetype?: string; // Primary archetype(s) used
+    temporalBalance?: string; // Balance of past/present/future
+    dialogicalQuality?: string; // Bidirectional exchange capacity
+    intentionalityLevel?: string; // Purposeful vs scattered selection
+    // Legacy fields (kept for backwards compatibility)
+    tone?: string;
+    clarity?: string;
+    empathy?: string;
+    assertiveness?: string;
   };
   goalAchievement: {
     rating: number;
     analysis: string;
   };
   keyMoments: KeyMoment[];
-  recommendations: string[];
+  developmentPathway?: {
+    currentCapabilities: string;
+    nextStageGoals: string;
+    practiceRecommendations: string[];
+  };
+  recommendations?: string[]; // Legacy field
 }
 
 /**
  * Generate AI suggestions for what the user can say next
+ * Uses Peak Storytelling Framework with leadership archetypes and P-C-F temporal layers
  */
 export const generateUserSuggestions = async (
   context: IContext,
@@ -85,7 +129,7 @@ export const generateUserSuggestions = async (
     const completion = await getOpenAIClient().chat.completions.create({
       model: "gpt-4o-mini",
       messages: [{ role: "user", content: prompt }],
-      temperature: 0.9,
+      temperature: 0.9, // High temperature for creative archetype variations
       response_format: { type: "json_object" },
     });
 
@@ -104,6 +148,7 @@ export const generateUserSuggestions = async (
 
 /**
  * Generate feedback on user's custom message and provide improved suggestions
+ * Analyzes through Storytelling Flow Process and Peak Framework
  */
 export const generateFeedbackOnCustomMessage = async (
   context: IContext,
@@ -120,7 +165,7 @@ export const generateFeedbackOnCustomMessage = async (
     const completion = await getOpenAIClient().chat.completions.create({
       model: "gpt-4o-mini",
       messages: [{ role: "user", content: prompt }],
-      temperature: 0.7,
+      temperature: 0.7, // Balanced for analytical feedback + creative alternatives
       response_format: { type: "json_object" },
     });
 
@@ -139,6 +184,8 @@ export const generateFeedbackOnCustomMessage = async (
 
 /**
  * Generate the other person's response based on what the user said
+ * NOTE: This does NOT use the storytelling framework - responses are realistic,
+ * varied, and context-based to simulate real human conversation patterns
  */
 export const generateOtherPersonResponse = async (
   context: IContext,
@@ -150,7 +197,7 @@ export const generateOtherPersonResponse = async (
     const completion = await getOpenAIClient().chat.completions.create({
       model: "gpt-4o-mini",
       messages: [{ role: "user", content: prompt }],
-      temperature: 0.8,
+      temperature: 0.8, // High variability for unpredictable, realistic responses
       response_format: { type: "json_object" },
     });
 
@@ -169,6 +216,7 @@ export const generateOtherPersonResponse = async (
 
 /**
  * Analyze a complete conversation and provide structured feedback
+ * Uses all three frameworks: Peak Storytelling, Flow Process, and Behavior-Over-Time
  */
 export const generateConversationAnalysis = async (
   context: IContext,
@@ -180,7 +228,7 @@ export const generateConversationAnalysis = async (
     const completion = await getOpenAIClient().chat.completions.create({
       model: "gpt-4o-mini",
       messages: [{ role: "user", content: prompt }],
-      temperature: 0.7,
+      temperature: 0.7, // Balanced for comprehensive analytical feedback
       response_format: { type: "json_object" },
     });
 
