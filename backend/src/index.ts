@@ -12,7 +12,7 @@ dotenv.config();
 const app = express();
 const PORT = parseInt(process.env.PORT || "4000", 10);
 
-// Middleware
+// Middlewaree
 app.use(helmet());
 app.use(cors());
 app.use(morgan("combined"));
