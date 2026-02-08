@@ -166,6 +166,34 @@ export const conversationAPI = {
   analyze: async (id) => {
     return apiClient.post(API_ENDPOINTS.CONVERSATIONS.ANALYZE(id));
   },
+  
+  compare: async (conversationIdA, conversationIdB) => {
+    return apiClient.post(API_ENDPOINTS.CONVERSATIONS.COMPARE, {
+      conversationIdA,
+      conversationIdB,
+    });
+  },
+};
+
+// Metrics API methods
+export const metricsAPI = {
+  getOverview: async () => {
+    return apiClient.get(API_ENDPOINTS.METRICS.OVERVIEW);
+  },
+
+  getActivity: async (period = 'weekly', range = 12) => {
+    return apiClient.get(API_ENDPOINTS.METRICS.ACTIVITY, {
+      params: { period, range },
+    });
+  },
+
+  getRatings: async () => {
+    return apiClient.get(API_ENDPOINTS.METRICS.RATINGS);
+  },
+
+  getProgress: async () => {
+    return apiClient.get(API_ENDPOINTS.METRICS.PROGRESS);
+  },
 };
 
 export default apiClient;

@@ -13,6 +13,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { COLORS, SPACING, FONTS, BORDER_RADIUS, SHADOWS } from '../../config';
 import { conversationAPI } from '../../services/api';
 import { useAuth } from '../../context';
+import PerformanceMetrics from '../../components/PerformanceMetrics';
 
 export default function DashboardScreen() {
   const router = useRouter();
@@ -205,6 +206,9 @@ export default function DashboardScreen() {
           )}
         </View>
       )}
+
+      {/* Performance Metrics */}
+      {stats.total > 0 && <PerformanceMetrics />}
 
       {/* Active Conversations */}
       {activeConversations.length > 0 && (

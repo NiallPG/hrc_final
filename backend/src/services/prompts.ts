@@ -603,13 +603,52 @@ Your analysis should:
 Return ONLY a JSON object with this exact format:
 {
   "overallScore": <number 1-10>,
-  "developmentalStage": "Stage X: [name] - brief assessment of their current level",
+  "developmentalStage": {
+    "stage": <number 1-5>,
+    "name": "Stage name (e.g. 'Storytelling Intention', 'Openness & Receptivity', etc.)",
+    "description": "1-2 sentence assessment of their current developmental level - use 'you'"
+  },
   "summary": "2-3 sentence overview using storytelling framework lens - address them with 'you'",
   "storytellingEffectiveness": {
-    "temporalIntegration": "How well you integrated past-current-future (use 'you')",
-    "archetypeAlignment": "Which archetypes you embodied and how effectively (use 'you')",
-    "narrativeClarity": "Assessment of your narrative selection and focus (use 'you')",
-    "audienceAdaptation": "How well you adapted to the other person's needs (use 'you')"
+    "temporalIntegration": {
+      "score": <number 1-10>,
+      "label": "Brief 2-3 word quality label (e.g. 'Strong Integration', 'Needs Development')",
+      "analysis": "How well you integrated past-current-future (use 'you')"
+    },
+    "archetypeAlignment": {
+      "score": <number 1-10>,
+      "label": "Brief 2-3 word quality label",
+      "analysis": "Which archetypes you embodied and how effectively (use 'you')",
+      "primaryArchetype": "The dominant archetype used (e.g. 'Caregiver', 'Hero', 'Sage')"
+    },
+    "narrativeClarity": {
+      "score": <number 1-10>,
+      "label": "Brief 2-3 word quality label",
+      "analysis": "Assessment of your narrative selection and focus (use 'you')"
+    },
+    "audienceAdaptation": {
+      "score": <number 1-10>,
+      "label": "Brief 2-3 word quality label",
+      "analysis": "How well you adapted to the other person's needs (use 'you')"
+    }
+  },
+  "communicationPatterns": {
+    "narrativeArchetype": {
+      "score": <number 1-10>,
+      "analysis": "Primary archetype(s) you used and effectiveness"
+    },
+    "temporalBalance": {
+      "score": <number 1-10>,
+      "analysis": "How you balanced past/present/future elements"
+    },
+    "dialogicalQuality": {
+      "score": <number 1-10>,
+      "analysis": "Your capacity for bidirectional exchange"
+    },
+    "intentionalityLevel": {
+      "score": <number 1-10>,
+      "analysis": "How purposeful vs scattered your narrative selection was"
+    }
   },
   "strengths": [
     "Specific storytelling strength with framework reference - use 'you/your'",
@@ -621,12 +660,6 @@ Return ONLY a JSON object with this exact format:
     "Another area referencing storytelling principles...",
     "Another area with developmental guidance..."
   ],
-  "communicationPatterns": {
-    "narrativeArchetype": "Primary archetype(s) you used and effectiveness",
-    "temporalBalance": "How you balanced past/present/future elements",
-    "dialogicalQuality": "Your capacity for bidirectional exchange",
-    "intentionalityLevel": "How purposeful vs scattered your narrative selection was"
-  },
   "goalAchievement": {
     "rating": <number 1-10>,
     "analysis": "How well your storytelling approach achieved your goal - direct address with 'you'"
@@ -635,18 +668,200 @@ Return ONLY a JSON object with this exact format:
     {
       "moment": "Quote or description of a key moment",
       "analysis": "Why this was significant for your storytelling development",
-      "frameworkInsight": "Which framework principle this moment illustrates",
+      "frameworkInsight": "Which framework principle this moment illustrates (name the specific framework: Peak, Flow, or Behavior-Over-Time)",
       "impact": "positive" or "negative"
     }
   ],
   "developmentPathway": {
-    "currentCapabilities": "What you demonstrate now at your stage",
-    "nextStageGoals": "Specific capabilities to develop for the next stage",
+    "currentCapabilities": "What you demonstrate now at your stage - use 'you'",
+    "nextStageGoals": "Specific capabilities to develop for the next stage - use 'you'",
     "practiceRecommendations": [
       "Actionable practice to advance your storytelling development - use 'you'",
       "Another developmental practice...",
       "Another growth recommendation..."
     ]
+  },
+  "frameworkScores": {
+    "peakStorytelling": <number 1-10 for overall Peak framework performance>,
+    "flowProcess": <number 1-10 for overall Flow Process execution>,
+    "behaviorOverTime": <number 1-10 for developmental sophistication>
+  }
+}`;
+}
+
+/**
+ * Generate prompt for comparing two conversations to show progress
+ * Uses all three frameworks to evaluate growth between similar scenarios
+ */
+export function getConversationComparisonPrompt(
+  contextA: IContext,
+  messagesA: IMessage[],
+  titleA: string,
+  dateA: string,
+  contextB: IContext,
+  messagesB: IMessage[],
+  titleB: string,
+  dateB: string
+): string {
+  const contextStringA = buildContextString(contextA);
+  const historyStringA = buildHistoryString(messagesA);
+  const contextStringB = buildContextString(contextB);
+  const historyStringB = buildHistoryString(messagesB);
+
+  return `You are an expert leadership storytelling coach comparing TWO practice conversations by the same person to assess their PROGRESS and GROWTH over time.
+
+Your job is to identify how the person has improved (or regressed) between these two conversations, using the three Leadership Storytelling Frameworks.
+
+═══════════════════════════════════════════════════════════════
+CONVERSATION A (Earlier / Baseline): "${titleA}"
+Date: ${dateA}
+═══════════════════════════════════════════════════════════════
+
+Context:
+${contextStringA}
+
+Full Conversation:
+${historyStringA}
+
+═══════════════════════════════════════════════════════════════
+CONVERSATION B (Later / Current): "${titleB}"
+Date: ${dateB}
+═══════════════════════════════════════════════════════════════
+
+Context:
+${contextStringB}
+
+Full Conversation:
+${historyStringB}
+
+═══════════════════════════════════════════════════════════════
+COMPARISON ANALYSIS INSTRUCTIONS
+═══════════════════════════════════════════════════════════════
+
+Analyze BOTH conversations through the three Leadership Storytelling Frameworks and compare them:
+
+1. PEAK STORYTELLING (Structure - the WHAT):
+   - Compare temporal integration (P-C-F) between conversations
+   - Compare archetype usage and alignment
+   - Evaluate if sense-making narrative process improved
+
+2. STORYTELLING FLOW PROCESS (Execution - the HOW):
+   - Compare consciousness of storytelling moments
+   - Compare clarity of starts vs "raking through"
+   - Evaluate feedback loop responsiveness improvement
+
+3. BEHAVIOR-OVER-TIME (Development - the WHEN):
+   - Identify developmental stage in each conversation
+   - Assess stage progression or regression
+   - Note expanding or narrowing influence cone
+
+KEY COMPARISON DIMENSIONS:
+- Scenario Similarity: How similar are the contexts? (helps contextualize comparison)
+- Skill Transfer: Did skills from one scenario transfer to another?
+- Consistency: Are improvements consistent across dimensions or spotty?
+- New Capabilities: What new storytelling capabilities emerged?
+- Persistent Challenges: What issues remain across both conversations?
+
+COACHING APPROACH: Address them DIRECTLY using "you" and "your" throughout. Be encouraging about growth while honest about remaining areas for development.
+
+Return ONLY a JSON object with this exact format:
+{
+  "scenarioSimilarity": {
+    "score": <number 1-10, how similar the scenarios are>,
+    "analysis": "Brief comparison of the two scenarios and why comparing them is valuable"
+  },
+  "overallProgress": {
+    "direction": "improved" | "maintained" | "mixed" | "regressed",
+    "summary": "2-3 sentence overall progress assessment using 'you/your'",
+    "scoreChange": {
+      "conversationA": <number 1-10 estimated overall score>,
+      "conversationB": <number 1-10 estimated overall score>,
+      "delta": <number, positive means improvement>
+    }
+  },
+  "frameworkComparison": {
+    "peakStorytelling": {
+      "scoreA": <number 1-10>,
+      "scoreB": <number 1-10>,
+      "delta": <number>,
+      "analysis": "How your Peak Storytelling structure evolved between conversations"
+    },
+    "flowProcess": {
+      "scoreA": <number 1-10>,
+      "scoreB": <number 1-10>,
+      "delta": <number>,
+      "analysis": "How your storytelling execution process evolved"
+    },
+    "behaviorOverTime": {
+      "scoreA": <number 1-10>,
+      "scoreB": <number 1-10>,
+      "delta": <number>,
+      "analysis": "How your developmental sophistication evolved"
+    }
+  },
+  "dimensionalProgress": {
+    "temporalIntegration": {
+      "scoreA": <number 1-10>,
+      "scoreB": <number 1-10>,
+      "insight": "How your P-C-F integration changed"
+    },
+    "archetypeUsage": {
+      "scoreA": <number 1-10>,
+      "scoreB": <number 1-10>,
+      "insight": "How your archetype selection and alignment evolved"
+    },
+    "audienceAwareness": {
+      "scoreA": <number 1-10>,
+      "scoreB": <number 1-10>,
+      "insight": "How your audience adaptation developed"
+    },
+    "dialogicalQuality": {
+      "scoreA": <number 1-10>,
+      "scoreB": <number 1-10>,
+      "insight": "How your conversational exchange quality changed"
+    }
+  },
+  "developmentalStages": {
+    "stageA": {
+      "stage": <number 1-5>,
+      "name": "Stage name for conversation A"
+    },
+    "stageB": {
+      "stage": <number 1-5>,
+      "name": "Stage name for conversation B"
+    },
+    "progression": "Assessment of stage movement and what it means"
+  },
+  "keyImprovements": [
+    "Specific improvement you showed between conversations - use 'you/your'",
+    "Another concrete improvement with framework reference..."
+  ],
+  "persistentChallenges": [
+    "Challenge that remains across both conversations - use 'you/your'",
+    "Another persistent area needing attention..."
+  ],
+  "newCapabilities": [
+    "New storytelling capability that emerged in the later conversation",
+    "Another new skill or approach..."
+  ],
+  "notableShifts": [
+    {
+      "area": "Name of the shift area",
+      "from": "What you did in conversation A",
+      "to": "What you did in conversation B",
+      "significance": "Why this shift matters for your development"
+    }
+  ],
+  "recommendations": {
+    "immediateActions": [
+      "Specific action to take in your next practice conversation",
+      "Another actionable next step..."
+    ],
+    "longerTermGoals": [
+      "Developmental goal to work toward over multiple sessions",
+      "Another longer-term growth area..."
+    ],
+    "suggestedScenario": "A specific scenario type to practice next that would build on your progress"
   }
 }`;
 }

@@ -22,6 +22,7 @@ import {
   getFeedbackPrompt,
   getOtherPersonResponsePrompt,
   getConversationAnalysisPrompt,
+  getConversationComparisonPrompt,
 } from "./prompts";
 
 // Lazy initialization to ensure env vars are loaded
@@ -74,40 +75,50 @@ interface KeyMoment {
   impact: "positive" | "negative";
 }
 
+interface ScoredMetric {
+  score: number;
+  label?: string;
+  analysis: string;
+  primaryArchetype?: string; // Only for archetypeAlignment
+}
+
 interface ConversationAnalysisResponse {
   overallScore: number;
-  developmentalStage?: string; // Behavior-Over-Time stage assessment
+  developmentalStage: {
+    stage: number; // 1-5
+    name: string;
+    description: string;
+  };
   summary: string;
-  storytellingEffectiveness?: {
-    temporalIntegration: string; // Past-Current-Future integration
-    archetypeAlignment: string; // Which archetypes used and effectiveness
-    narrativeClarity: string; // Clarity vs "raking through"
-    audienceAdaptation: string; // Adaptation to other person's needs
+  storytellingEffectiveness: {
+    temporalIntegration: ScoredMetric;
+    archetypeAlignment: ScoredMetric;
+    narrativeClarity: ScoredMetric;
+    audienceAdaptation: ScoredMetric;
   };
   strengths: string[];
   areasForImprovement: string[];
   communicationPatterns: {
-    narrativeArchetype?: string; // Primary archetype(s) used
-    temporalBalance?: string; // Balance of past/present/future
-    dialogicalQuality?: string; // Bidirectional exchange capacity
-    intentionalityLevel?: string; // Purposeful vs scattered selection
-    // Legacy fields (kept for backwards compatibility)
-    tone?: string;
-    clarity?: string;
-    empathy?: string;
-    assertiveness?: string;
+    narrativeArchetype: ScoredMetric;
+    temporalBalance: ScoredMetric;
+    dialogicalQuality: ScoredMetric;
+    intentionalityLevel: ScoredMetric;
   };
   goalAchievement: {
     rating: number;
     analysis: string;
   };
   keyMoments: KeyMoment[];
-  developmentPathway?: {
+  developmentPathway: {
     currentCapabilities: string;
     nextStageGoals: string;
     practiceRecommendations: string[];
   };
-  recommendations?: string[]; // Legacy field
+  frameworkScores: {
+    peakStorytelling: number;
+    flowProcess: number;
+    behaviorOverTime: number;
+  };
 }
 
 /**
@@ -214,6 +225,67 @@ export const generateOtherPersonResponse = async (
   }
 };
 
+interface ConversationComparisonResponse {
+  scenarioSimilarity: {
+    score: number;
+    analysis: string;
+  };
+  overallProgress: {
+    direction: "improved" | "maintained" | "mixed" | "regressed";
+    summary: string;
+    scoreChange: {
+      conversationA: number;
+      conversationB: number;
+      delta: number;
+    };
+  };
+  frameworkComparison: {
+    peakStorytelling: {
+      scoreA: number;
+      scoreB: number;
+      delta: number;
+      analysis: string;
+    };
+    flowProcess: {
+      scoreA: number;
+      scoreB: number;
+      delta: number;
+      analysis: string;
+    };
+    behaviorOverTime: {
+      scoreA: number;
+      scoreB: number;
+      delta: number;
+      analysis: string;
+    };
+  };
+  dimensionalProgress: {
+    temporalIntegration: { scoreA: number; scoreB: number; insight: string };
+    archetypeUsage: { scoreA: number; scoreB: number; insight: string };
+    audienceAwareness: { scoreA: number; scoreB: number; insight: string };
+    dialogicalQuality: { scoreA: number; scoreB: number; insight: string };
+  };
+  developmentalStages: {
+    stageA: { stage: number; name: string };
+    stageB: { stage: number; name: string };
+    progression: string;
+  };
+  keyImprovements: string[];
+  persistentChallenges: string[];
+  newCapabilities: string[];
+  notableShifts: Array<{
+    area: string;
+    from: string;
+    to: string;
+    significance: string;
+  }>;
+  recommendations: {
+    immediateActions: string[];
+    longerTermGoals: string[];
+    suggestedScenario: string;
+  };
+}
+
 /**
  * Analyze a complete conversation and provide structured feedback
  * Uses all three frameworks: Peak Storytelling, Flow Process, and Behavior-Over-Time
@@ -242,5 +314,51 @@ export const generateConversationAnalysis = async (
   } catch (error: any) {
     console.error("Error generating conversation analysis:", error);
     throw new Error(`Failed to generate analysis: ${error.message}`);
+  }
+};
+
+/**
+ * Compare two conversations to show progress on similar scenarios
+ * Uses all three frameworks to evaluate growth between conversations
+ */
+export const generateConversationComparison = async (
+  contextA: IContext,
+  messagesA: IMessage[],
+  titleA: string,
+  dateA: string,
+  contextB: IContext,
+  messagesB: IMessage[],
+  titleB: string,
+  dateB: string
+): Promise<ConversationComparisonResponse> => {
+  try {
+    const prompt = getConversationComparisonPrompt(
+      contextA,
+      messagesA,
+      titleA,
+      dateA,
+      contextB,
+      messagesB,
+      titleB,
+      dateB
+    );
+
+    const completion = await getOpenAIClient().chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [{ role: "user", content: prompt }],
+      temperature: 0.7,
+      response_format: { type: "json_object" },
+    });
+
+    const response = completion.choices[0].message.content;
+    if (!response) {
+      throw new Error("No response from OpenAI");
+    }
+
+    const parsed = JSON.parse(response) as ConversationComparisonResponse;
+    return parsed;
+  } catch (error: any) {
+    console.error("Error generating conversation comparison:", error);
+    throw new Error(`Failed to generate comparison: ${error.message}`);
   }
 };

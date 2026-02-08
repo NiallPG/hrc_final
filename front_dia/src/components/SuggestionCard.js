@@ -1,7 +1,10 @@
 import React from 'react';
-import { TouchableOpacity, Text, StyleSheet, View } from 'react-native';
+import { TouchableOpacity, Text, View, Dimensions, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS, SPACING, FONTS, BORDER_RADIUS, SHADOWS } from '../config';
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const CARD_WIDTH = SCREEN_WIDTH * 0.72;
 
 const getToneColor = (tone) => {
   const colors = {
@@ -32,42 +35,48 @@ const getToneIcon = (tone) => {
 };
 
 const SuggestionCard = ({ suggestion, onPress, disabled }) => {
-  // Support both old string format and new object format
   const isObjectFormat = typeof suggestion === 'object';
   const text = isObjectFormat ? suggestion.text : suggestion;
   const tone = isObjectFormat ? suggestion.tone : null;
   const description = isObjectFormat ? suggestion.description : null;
+  const toneColor = tone ? getToneColor(tone) : COLORS.text.secondary;
 
   return (
     <TouchableOpacity
       style={[styles.card, disabled && styles.cardDisabled]}
       onPress={onPress}
       disabled={disabled}
-      activeOpacity={0.7}
+      activeOpacity={0.85}
     >
-      <View style={styles.iconContainer}>
-        <Ionicons 
-          name={tone ? getToneIcon(tone) : 'chatbubble-outline'} 
-          size={24} 
-          color={tone ? getToneColor(tone) : COLORS.text.secondary} 
-        />
-      </View>
-      <View style={styles.content}>
+      {/* Colored top accent */}
+      <View style={[styles.accentStrip, { backgroundColor: toneColor }]} />
+
+      <View style={styles.cardInner}>
+        {/* Tone header */}
         {tone && (
-          <View style={styles.toneContainer}>
-            <View style={[styles.toneBadge, { backgroundColor: getToneColor(tone) + '20' }]}>
-              <Text style={[styles.toneText, { color: getToneColor(tone) }]}>
-                {tone}
-              </Text>
+          <View style={styles.toneRow}>
+            <View style={[styles.iconCircle, { backgroundColor: toneColor + '18' }]}>
+              <Ionicons name={getToneIcon(tone)} size={18} color={toneColor} />
             </View>
-            {description && (
-              <Text style={styles.description}>• {description}</Text>
-            )}
+            <View style={styles.toneInfo}>
+              <Text style={[styles.toneName, { color: toneColor }]}>{tone}</Text>
+              {description && (
+                <Text style={styles.toneDesc}>{description}</Text>
+              )}
+            </View>
           </View>
         )}
-        <Text style={styles.text} numberOfLines={4}>
+
+        {/* Message preview */}
+        <Text style={styles.messageText} numberOfLines={3}>
           {text}
         </Text>
+
+        {/* Tap hint */}
+        <View style={styles.tapHint}>
+          <Text style={styles.tapHintText}>Tap to use</Text>
+          <Ionicons name="arrow-forward" size={12} color={COLORS.text.light} />
+        </View>
       </View>
     </TouchableOpacity>
   );
@@ -75,55 +84,68 @@ const SuggestionCard = ({ suggestion, onPress, disabled }) => {
 
 const styles = StyleSheet.create({
   card: {
+    width: CARD_WIDTH,
+    marginRight: SPACING.sm,
     backgroundColor: COLORS.white,
-    borderRadius: BORDER_RADIUS.md,
-    padding: SPACING.md,
-    marginBottom: SPACING.sm,
+    borderRadius: BORDER_RADIUS.lg,
+    overflow: 'hidden',
     borderWidth: 1,
     borderColor: COLORS.light,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
     ...SHADOWS.small,
   },
   cardDisabled: {
-    opacity: 0.5,
+    opacity: 0.45,
   },
-  iconContainer: {
-    marginRight: SPACING.sm,
-    marginTop: 2,
+  accentStrip: {
+    height: 3,
+    width: '100%',
   },
-  content: {
-    flex: 1,
+  cardInner: {
+    padding: SPACING.md,
   },
-  toneContainer: {
+  toneRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: SPACING.xs,
-    flexWrap: 'wrap',
+    marginBottom: SPACING.sm,
   },
-  toneBadge: {
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 2,
-    borderRadius: BORDER_RADIUS.sm,
-    marginRight: SPACING.xs,
+  iconCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: SPACING.sm,
   },
-  toneText: {
+  toneInfo: {
+    flex: 1,
+  },
+  toneName: {
+    fontSize: FONTS.sizes.sm,
+    fontWeight: '700',
+    letterSpacing: 0.3,
+  },
+  toneDesc: {
     fontSize: FONTS.sizes.xs,
-    fontWeight: '600',
+    color: COLORS.text.light,
+    marginTop: 1,
   },
-  description: {
-    fontSize: FONTS.sizes.xs,
-    color: COLORS.text.secondary,
-    fontStyle: 'italic',
-  },
-  text: {
-    fontSize: FONTS.sizes.md,
+  messageText: {
+    fontSize: FONTS.sizes.sm,
     color: COLORS.text.primary,
     lineHeight: 20,
+  },
+  tapHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    marginTop: SPACING.sm,
+    gap: 4,
+  },
+  tapHintText: {
+    fontSize: 11,
+    color: COLORS.text.light,
+    fontWeight: '500',
   },
 });
 
 export default SuggestionCard;
-
-
-

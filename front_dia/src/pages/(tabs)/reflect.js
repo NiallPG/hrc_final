@@ -15,6 +15,7 @@ import { COLORS, SPACING, FONTS, BORDER_RADIUS, SHADOWS } from '../../config';
 import { conversationAPI } from '../../services/api';
 import InsightCard from '../../components/InsightCard';
 import ConversationAnalysisModal from '../../components/ConversationAnalysisModal';
+import ConversationComparisonModal from '../../components/ConversationComparisonModal';
 
 export default function ReflectScreen() {
   const [conversations, setConversations] = useState([]);
@@ -28,6 +29,13 @@ export default function ReflectScreen() {
     analyzed: 0,
     avgRating: 0,
   });
+
+  // Comparison state
+  const [compareMode, setCompareMode] = useState(false);
+  const [selectedForCompare, setSelectedForCompare] = useState([]);
+  const [comparisonData, setComparisonData] = useState(null);
+  const [comparisonLoading, setComparisonLoading] = useState(false);
+  const [showComparisonModal, setShowComparisonModal] = useState(false);
 
   // Fetch all conversations
   const fetchConversations = async (isRefreshing = false) => {
@@ -72,15 +80,27 @@ export default function ReflectScreen() {
       ? ratedConvs.reduce((sum, c) => sum + c.rating, 0) / ratedConvs.length
       : 0;
 
+    // Calculate average AI score from analyzed conversations
+    const scoredConvs = conversations.filter((c) => c.analysis?.overallScore);
+    const avgScore = scoredConvs.length > 0
+      ? scoredConvs.reduce((sum, c) => sum + c.analysis.overallScore, 0) / scoredConvs.length
+      : 0;
+
     setStats({
       total,
       analyzed,
       avgRating: avgRating.toFixed(1),
+      avgScore: avgScore > 0 ? avgScore.toFixed(1) : null,
     });
   };
 
-  // Handle conversation selection
+  // Handle conversation selection (normal mode)
   const handleConversationPress = async (conversation) => {
+    if (compareMode) {
+      handleCompareSelect(conversation);
+      return;
+    }
+
     setSelectedConversation(conversation);
     
     // If conversation has stored analysis, show it
@@ -89,6 +109,75 @@ export default function ReflectScreen() {
     } else {
       setSelectedAnalysis(null);
     }
+  };
+
+  // Handle compare mode selection
+  const handleCompareSelect = (conversation) => {
+    const isSelected = selectedForCompare.some((c) => c._id === conversation._id);
+
+    if (isSelected) {
+      // Deselect
+      setSelectedForCompare(selectedForCompare.filter((c) => c._id !== conversation._id));
+    } else {
+      if (selectedForCompare.length >= 2) {
+        // Replace the first selected
+        setSelectedForCompare([selectedForCompare[1], conversation]);
+      } else {
+        setSelectedForCompare([...selectedForCompare, conversation]);
+      }
+    }
+  };
+
+  // Toggle compare mode
+  const toggleCompareMode = () => {
+    if (compareMode) {
+      // Exit compare mode
+      setCompareMode(false);
+      setSelectedForCompare([]);
+    } else {
+      // Enter compare mode
+      setCompareMode(true);
+      setSelectedForCompare([]);
+    }
+  };
+
+  // Run comparison
+  const handleCompare = async () => {
+    if (selectedForCompare.length !== 2) {
+      Alert.alert('Select Two', 'Please select exactly two conversations to compare.');
+      return;
+    }
+
+    try {
+      setComparisonLoading(true);
+      setShowComparisonModal(true);
+
+      const response = await conversationAPI.compare(
+        selectedForCompare[0]._id,
+        selectedForCompare[1]._id
+      );
+
+      if (response.success && response.data) {
+        setComparisonData(response.data);
+      }
+    } catch (error) {
+      console.error('Error comparing conversations:', error);
+      Alert.alert(
+        'Error',
+        error.message || 'Failed to compare conversations. Please try again.'
+      );
+      setShowComparisonModal(false);
+    } finally {
+      setComparisonLoading(false);
+    }
+  };
+
+  // Close comparison modal
+  const handleCloseComparison = () => {
+    setShowComparisonModal(false);
+    setComparisonData(null);
+    setCompareMode(false);
+    setSelectedForCompare([]);
   };
 
   // Handle analyze conversation
@@ -203,6 +292,17 @@ export default function ReflectScreen() {
     fetchConversations(true);
   }, []);
 
+  // Check if a conversation is selected for compare
+  const isSelectedForCompare = (conversationId) => {
+    return selectedForCompare.some((c) => c._id === conversationId);
+  };
+
+  // Get selection index (1 or 2)
+  const getCompareIndex = (conversationId) => {
+    const index = selectedForCompare.findIndex((c) => c._id === conversationId);
+    return index >= 0 ? index + 1 : null;
+  };
+
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
@@ -243,10 +343,96 @@ export default function ReflectScreen() {
               </View>
               <View style={styles.statCard}>
                 <Text style={styles.statNumber}>
+                  {stats.avgScore ? stats.avgScore : '-'}
+                </Text>
+                <Text style={styles.statLabel}>Avg Score</Text>
+              </View>
+              <View style={styles.statCard}>
+                <Text style={styles.statNumber}>
                   {stats.avgRating > 0 ? stats.avgRating : '-'}
                 </Text>
                 <Text style={styles.statLabel}>Avg Rating</Text>
               </View>
+            </View>
+          )}
+
+          {/* Compare Mode Toggle */}
+          {conversations.length >= 2 && (
+            <View style={styles.compareModeContainer}>
+              <TouchableOpacity
+                style={[
+                  styles.compareModeButton,
+                  compareMode && styles.compareModeButtonActive,
+                ]}
+                onPress={toggleCompareMode}
+                activeOpacity={0.7}
+              >
+                <Ionicons
+                  name="git-compare-outline"
+                  size={20}
+                  color={compareMode ? COLORS.white : '#6366F1'}
+                />
+                <Text
+                  style={[
+                    styles.compareModeButtonText,
+                    compareMode && styles.compareModeButtonTextActive,
+                  ]}
+                >
+                  {compareMode ? 'Cancel Compare' : 'Compare Progress'}
+                </Text>
+              </TouchableOpacity>
+
+              {compareMode && (
+                <Text style={styles.compareModeHint}>
+                  Select 2 conversations to compare your progress
+                </Text>
+              )}
+            </View>
+          )}
+
+          {/* Compare Action Bar */}
+          {compareMode && selectedForCompare.length === 2 && (
+            <TouchableOpacity
+              style={styles.compareActionButton}
+              onPress={handleCompare}
+              activeOpacity={0.7}
+            >
+              <Ionicons name="analytics-outline" size={20} color={COLORS.white} />
+              <Text style={styles.compareActionButtonText}>
+                Compare Selected Conversations
+              </Text>
+            </TouchableOpacity>
+          )}
+
+          {/* Selected Conversations Preview (Compare Mode) */}
+          {compareMode && selectedForCompare.length > 0 && (
+            <View style={styles.comparePreviewContainer}>
+              {selectedForCompare.map((conv, index) => (
+                <View key={conv._id} style={styles.comparePreviewCard}>
+                  <View style={styles.comparePreviewBadge}>
+                    <Text style={styles.comparePreviewBadgeText}>
+                      {index + 1}
+                    </Text>
+                  </View>
+                  <Text style={styles.comparePreviewTitle} numberOfLines={1}>
+                    {conv.title}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => handleCompareSelect(conv)}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <Ionicons name="close-circle" size={18} color={COLORS.text.light} />
+                  </TouchableOpacity>
+                </View>
+              ))}
+              {selectedForCompare.length === 1 && (
+                <View style={styles.comparePreviewPlaceholder}>
+                  <Ionicons name="add-circle-outline" size={18} color={COLORS.text.light} />
+                  <Text style={styles.comparePreviewPlaceholderText}>
+                    Select one more
+                  </Text>
+                </View>
+              )}
             </View>
           )}
 
@@ -261,18 +447,56 @@ export default function ReflectScreen() {
             </View>
           ) : (
             <View style={styles.conversationsSection}>
-              <Text style={styles.sectionTitle}>Your Conversations</Text>
-              {conversations.map((conversation) => (
-                <InsightCard
-                  key={conversation._id}
-                  title={conversation.title}
-                  date={conversation.updatedAt}
-                  messageCount={conversation.messages?.length || 0}
-                  rating={conversation.rating}
-                  hasAnalysis={!!conversation.analysis}
-                  onPress={() => handleConversationPress(conversation)}
-                />
-              ))}
+              <Text style={styles.sectionTitle}>
+                {compareMode ? 'Select Conversations to Compare' : 'Your Conversations'}
+              </Text>
+              {conversations.map((conversation) => {
+                const selected = isSelectedForCompare(conversation._id);
+                const compareIndex = getCompareIndex(conversation._id);
+
+                return (
+                  <View key={conversation._id}>
+                    {compareMode && (
+                      <View style={styles.compareCardWrapper}>
+                        {selected && (
+                          <View style={styles.compareSelectionIndicator}>
+                            <View style={styles.compareSelectionBadge}>
+                              <Text style={styles.compareSelectionBadgeText}>
+                                {compareIndex}
+                              </Text>
+                            </View>
+                          </View>
+                        )}
+                        <View
+                          style={[
+                            styles.compareCardBorder,
+                            selected && styles.compareCardBorderSelected,
+                          ]}
+                        >
+                          <InsightCard
+                            title={conversation.title}
+                            date={conversation.updatedAt}
+                            messageCount={conversation.messages?.length || 0}
+                            rating={conversation.rating}
+                            hasAnalysis={!!conversation.analysis}
+                            onPress={() => handleConversationPress(conversation)}
+                          />
+                        </View>
+                      </View>
+                    )}
+                    {!compareMode && (
+                      <InsightCard
+                        title={conversation.title}
+                        date={conversation.updatedAt}
+                        messageCount={conversation.messages?.length || 0}
+                        rating={conversation.rating}
+                        hasAnalysis={!!conversation.analysis}
+                        onPress={() => handleConversationPress(conversation)}
+                      />
+                    )}
+                  </View>
+                );
+              })}
             </View>
           )}
         </View>
@@ -288,6 +512,16 @@ export default function ReflectScreen() {
         onAnalyze={handleAnalyze}
         onAddNotes={handleAddNotes}
         onAddRating={handleAddRating}
+      />
+
+      {/* Comparison Modal */}
+      <ConversationComparisonModal
+        visible={showComparisonModal}
+        onClose={handleCloseComparison}
+        comparison={comparisonData}
+        loading={comparisonLoading}
+        conversationA={selectedForCompare[0]}
+        conversationB={selectedForCompare[1]}
       />
     </View>
   );
@@ -351,6 +585,154 @@ const styles = StyleSheet.create({
     fontSize: FONTS.sizes.sm,
     color: COLORS.text.secondary,
   },
+
+  // Compare Mode
+  compareModeContainer: {
+    marginBottom: SPACING.md,
+  },
+  compareModeButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.sm,
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.lg,
+    borderRadius: BORDER_RADIUS.lg,
+    borderWidth: 2,
+    borderColor: '#6366F1',
+    backgroundColor: COLORS.white,
+  },
+  compareModeButtonActive: {
+    backgroundColor: '#6366F1',
+    borderColor: '#6366F1',
+  },
+  compareModeButtonText: {
+    fontSize: FONTS.sizes.md,
+    fontWeight: '600',
+    color: '#6366F1',
+  },
+  compareModeButtonTextActive: {
+    color: COLORS.white,
+  },
+  compareModeHint: {
+    fontSize: FONTS.sizes.sm,
+    color: COLORS.text.secondary,
+    textAlign: 'center',
+    marginTop: SPACING.sm,
+  },
+
+  // Compare Action
+  compareActionButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.sm,
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.lg,
+    borderRadius: BORDER_RADIUS.lg,
+    backgroundColor: '#6366F1',
+    marginBottom: SPACING.md,
+    ...SHADOWS.medium,
+  },
+  compareActionButtonText: {
+    fontSize: FONTS.sizes.md,
+    fontWeight: '600',
+    color: COLORS.white,
+  },
+
+  // Compare Preview
+  comparePreviewContainer: {
+    flexDirection: 'row',
+    gap: SPACING.sm,
+    marginBottom: SPACING.md,
+  },
+  comparePreviewCard: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    backgroundColor: '#EEF2FF',
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING.sm,
+    paddingHorizontal: SPACING.md,
+    borderWidth: 1,
+    borderColor: '#C7D2FE',
+  },
+  comparePreviewBadge: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#6366F1',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  comparePreviewBadgeText: {
+    fontSize: 11,
+    fontWeight: 'bold',
+    color: COLORS.white,
+  },
+  comparePreviewTitle: {
+    flex: 1,
+    fontSize: FONTS.sizes.sm,
+    color: COLORS.text.primary,
+    fontWeight: '500',
+  },
+  comparePreviewPlaceholder: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.xs,
+    backgroundColor: '#F8F9FA',
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING.sm,
+    borderWidth: 1,
+    borderColor: COLORS.light,
+    borderStyle: 'dashed',
+  },
+  comparePreviewPlaceholderText: {
+    fontSize: FONTS.sizes.sm,
+    color: COLORS.text.light,
+  },
+
+  // Compare Card Styling
+  compareCardWrapper: {
+    position: 'relative',
+    marginBottom: SPACING.md,
+  },
+  compareCardBorder: {
+    borderRadius: BORDER_RADIUS.lg + 2,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    overflow: 'hidden',
+  },
+  compareCardBorderSelected: {
+    borderColor: '#6366F1',
+  },
+  compareSelectionIndicator: {
+    position: 'absolute',
+    top: -8,
+    right: -4,
+    zIndex: 10,
+  },
+  compareSelectionBadge: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: '#6366F1',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: COLORS.white,
+    ...SHADOWS.small,
+  },
+  compareSelectionBadgeText: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: COLORS.white,
+  },
+
+  // Existing styles
   conversationsSection: {
     marginTop: SPACING.md,
   },
@@ -379,4 +761,3 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
 });
-

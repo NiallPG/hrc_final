@@ -5,6 +5,7 @@ import {
   generateFeedbackOnCustomMessage,
   generateOtherPersonResponse,
   generateConversationAnalysis,
+  generateConversationComparison,
 } from "../services/aiService";
 
 /**
@@ -617,6 +618,128 @@ export const addConversationRating = async (
     res.status(500).json({
       success: false,
       message: "Failed to add rating",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * @route   POST /api/conversations/compare
+ * @desc    Compare two conversations to show progress
+ * @access  Private
+ */
+export const compareConversations = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { conversationIdA, conversationIdB } = req.body;
+
+    if (!conversationIdA || !conversationIdB) {
+      res.status(400).json({
+        success: false,
+        message: "Two conversation IDs are required (conversationIdA and conversationIdB)",
+      });
+      return;
+    }
+
+    if (conversationIdA === conversationIdB) {
+      res.status(400).json({
+        success: false,
+        message: "Cannot compare a conversation with itself",
+      });
+      return;
+    }
+
+    // Find both conversations
+    const [conversationA, conversationB] = await Promise.all([
+      Conversation.findOne({ _id: conversationIdA, userId: req.user._id }),
+      Conversation.findOne({ _id: conversationIdB, userId: req.user._id }),
+    ]);
+
+    if (!conversationA) {
+      res.status(404).json({
+        success: false,
+        message: "First conversation not found",
+      });
+      return;
+    }
+
+    if (!conversationB) {
+      res.status(404).json({
+        success: false,
+        message: "Second conversation not found",
+      });
+      return;
+    }
+
+    // Check both have messages
+    if (!conversationA.messages || conversationA.messages.length === 0) {
+      res.status(400).json({
+        success: false,
+        message: "First conversation has no messages to compare",
+      });
+      return;
+    }
+
+    if (!conversationB.messages || conversationB.messages.length === 0) {
+      res.status(400).json({
+        success: false,
+        message: "Second conversation has no messages to compare",
+      });
+      return;
+    }
+
+    // Determine which is earlier (A) and which is later (B) by date
+    const dateA = new Date(conversationA.createdAt);
+    const dateB = new Date(conversationB.createdAt);
+
+    let earlier, later;
+    if (dateA <= dateB) {
+      earlier = conversationA;
+      later = conversationB;
+    } else {
+      earlier = conversationB;
+      later = conversationA;
+    }
+
+    // Generate comparison analysis
+    const comparison = await generateConversationComparison(
+      earlier.context,
+      earlier.messages,
+      earlier.title,
+      new Date(earlier.createdAt).toLocaleDateString(),
+      later.context,
+      later.messages,
+      later.title,
+      new Date(later.createdAt).toLocaleDateString()
+    );
+
+    res.status(200).json({
+      success: true,
+      data: {
+        conversationA: {
+          id: earlier._id,
+          title: earlier.title,
+          date: earlier.createdAt,
+          messageCount: earlier.messages.length,
+          context: earlier.context,
+        },
+        conversationB: {
+          id: later._id,
+          title: later.title,
+          date: later.createdAt,
+          messageCount: later.messages.length,
+          context: later.context,
+        },
+        comparison,
+      },
+    });
+  } catch (error: any) {
+    console.error("Error comparing conversations:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to compare conversations",
       error: error.message,
     });
   }

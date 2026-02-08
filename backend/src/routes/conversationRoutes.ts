@@ -12,6 +12,7 @@ import {
   endConversation,
   addConversationNotes,
   addConversationRating,
+  compareConversations,
 } from "../controllers/conversationController";
 import { protect } from "../middleware/auth";
 
@@ -19,6 +20,9 @@ const router = Router();
 
 // All routes require authentication
 router.use(protect);
+
+// Compare two conversations for progress tracking
+router.post("/compare", compareConversations);
 
 // Create a new conversation
 router.post("/", createConversation);
