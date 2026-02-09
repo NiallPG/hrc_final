@@ -1,5 +1,7 @@
 # Pinecone integration
 
+This is auto generated (Niall)
+
 The backend can use **Pinecone** as a vector database for **semantic search over conversations**. If Pinecone is not configured, the app runs normally; vector features are skipped.
 
 ## What it does
