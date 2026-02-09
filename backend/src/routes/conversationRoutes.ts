@@ -6,6 +6,7 @@ import {
   getCustomMessageFeedback,
   getUserConversations,
   getConversationById,
+  getSimilarConversations,
   deleteConversation,
   completeConversation,
   analyzeConversation,
@@ -26,6 +27,9 @@ router.post("/compare", compareConversations);
 
 // Create a new conversation
 router.post("/", createConversation);
+
+// Get similar conversations (semantic search; must be before /:id)
+router.get("/similar", getSimilarConversations);
 
 // Get all user's conversations
 router.get("/", getUserConversations);

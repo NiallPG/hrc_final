@@ -7,6 +7,25 @@ import {
   generateConversationAnalysis,
   generateConversationComparison,
 } from "../services/aiService";
+import {
+  indexConversation,
+  removeConversationFromIndex,
+  findSimilarConversations,
+  isPineconeConfigured,
+} from "../services/vectorService";
+
+/** Detect OpenAI quota/rate-limit (429) and return user-friendly response. */
+function handleOpenAIError(res: Response, error: any, fallbackMessage: string) {
+  const isQuota = error?.status === 429 || error?.code === "insufficient_quota";
+  const message = isQuota
+    ? "AI service is temporarily unavailable. Your OpenAI account has no remaining quota — add billing at platform.openai.com or try again later."
+    : fallbackMessage;
+  res.status(isQuota ? 503 : 500).json({
+    success: false,
+    message,
+    error: error?.message ?? String(error),
+  });
+}
 
 /**
  * @route   POST /api/conversations
@@ -37,6 +56,16 @@ export const createConversation = async (
       status: "draft",
       messages: [],
     });
+
+    // Index in Pinecone for semantic search (fire-and-forget)
+    if (isPineconeConfigured()) {
+      indexConversation(
+        String(req.user._id),
+        String(conversation._id),
+        conversation.title,
+        conversation.context
+      ).catch((err) => console.error("Pinecone index error:", err));
+    }
 
     res.status(201).json({
       success: true,
@@ -97,12 +126,9 @@ export const startConversation = async (
       },
     });
   } catch (error: any) {
-    console.error("Error starting conversation:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to start conversation",
-      error: error.message,
-    });
+    console.error("Error starting conversation:", error?.message ?? error);
+    if (error?.response?.data) console.error("OpenAI response:", error.response.data);
+    handleOpenAIError(res, error, "Failed to start conversation");
   }
 };
 
@@ -180,12 +206,9 @@ export const submitUserResponse = async (
       },
     });
   } catch (error: any) {
-    console.error("Error submitting user response:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to submit response",
-      error: error.message,
-    });
+    console.error("Error submitting user response:", error?.message ?? error);
+    if (error?.response?.data) console.error("OpenAI response:", error.response.data);
+    handleOpenAIError(res, error, "Failed to submit response");
   }
 };
 
@@ -244,6 +267,51 @@ export const getCustomMessageFeedback = async (
     res.status(500).json({
       success: false,
       message: "Failed to generate feedback",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * @route   GET /api/conversations/similar?q=...
+ * @desc    Find conversations similar to the query (Pinecone semantic search)
+ * @access  Private
+ */
+export const getSimilarConversations = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const q = (req.query.q as string)?.trim();
+    const topK = Math.min(Math.max(1, parseInt(String(req.query.topK || "5"), 10) || 5), 20);
+
+    if (!q) {
+      res.status(400).json({
+        success: false,
+        message: "Query parameter 'q' is required",
+      });
+      return;
+    }
+
+    if (!isPineconeConfigured()) {
+      res.status(503).json({
+        success: false,
+        message: "Semantic search is not configured (PINECONE_API_KEY not set)",
+      });
+      return;
+    }
+
+    const matches = await findSimilarConversations(String(req.user._id), q, topK);
+
+    res.status(200).json({
+      success: true,
+      data: matches,
+    });
+  } catch (error: any) {
+    console.error("Error finding similar conversations:", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to search conversations",
       error: error.message,
     });
   }
@@ -340,6 +408,12 @@ export const deleteConversation = async (
         message: "Conversation not found",
       });
       return;
+    }
+
+    if (isPineconeConfigured()) {
+      removeConversationFromIndex(String(req.user._id), String(conversation._id)).catch(
+        (err) => console.error("Pinecone delete error:", err)
+      );
     }
 
     res.status(200).json({

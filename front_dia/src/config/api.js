@@ -11,7 +11,7 @@ const API_CONFIG = {
   // - For web/emulator: 'http://localhost:4000'
   // - For physical device: 'http://YOUR_COMPUTER_IP:4000' (run: node scripts/get-ip.js to find it)
   // - For Android emulator: 'http://10.0.2.2:4000'
-  BASE_URL: "http://10.21.184.187:4000",
+  BASE_URL: "http://10.21.176.123:4000",
   API_VERSION: "/api",
   TIMEOUT: 60000, // 60 seconds - increased for GPT response generation
 };

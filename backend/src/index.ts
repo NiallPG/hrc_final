@@ -6,13 +6,13 @@ import dotenv from "dotenv";
 import { connectDB } from "./config/database";
 import routes from "./routes";
 
-// Load environment variables
+// Load environment variables (must run from backend directory so .env is found)
 dotenv.config();
-//test
+
 const app = express();
 const PORT = parseInt(process.env.PORT || "4000", 10);
 
-// Middlewaree
+// Middleware
 app.use(helmet());
 app.use(cors());
 app.use(morgan("combined"));
@@ -22,12 +22,16 @@ app.use(express.urlencoded({ extended: true }));
 // Routes
 app.use("/api", routes);
 
-// Health check endpoint
+// Health check endpoint (includes config hints for debugging API errors)
 app.get("/health", (req, res) => {
   res.status(200).json({
     status: "OK",
     message: "Server is running",
     timestamp: new Date().toISOString(),
+    config: {
+      openai: process.env.OPENAI_API_KEY ? "set" : "missing",
+      pinecone: process.env.PINECONE_API_KEY ? "set" : "missing",
+    },
   });
 });
 
@@ -66,6 +70,11 @@ const startServer = async () => {
       console.log(
         `💡 Find your IP: Run 'ifconfig | grep "inet " | grep -v 127.0.0.1' in terminal`
       );
+      if (!process.env.OPENAI_API_KEY) {
+        console.warn(
+          "⚠️  OPENAI_API_KEY is not set — /conversations/:id/start and /respond will fail. Add it to backend/.env"
+        );
+      }
     });
   } catch (error) {
     console.error("Failed to start server:", error);
