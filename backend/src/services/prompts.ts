@@ -1,4 +1,5 @@
 import { IContext, IMessage } from "../models/Conversation";
+import { IOnboardingProfile, IUserSettings } from "../models/User";
 
 /**
  * DIALOGIX CONVERSATION STRATEGY
@@ -64,6 +65,92 @@ export function buildHistoryString(messages: IMessage[]): string {
       return `${speaker}: ${msg.content}`;
     })
     .join("\n");
+}
+
+/**
+ * Build a user background string from onboarding data.
+ * Injected into AI prompts to personalize coaching.
+ * Returns empty string if onboarding was skipped or not completed.
+ */
+export function buildUserBackgroundString(
+  onboarding?: IOnboardingProfile,
+  settings?: IUserSettings
+): string {
+  if (!onboarding || !onboarding.isComplete || onboarding.skippedAt) {
+    return "";
+  }
+
+  const parts: string[] = [];
+
+  // Professional identity
+  const identityParts: string[] = [];
+  if (onboarding.profession) identityParts.push(onboarding.profession);
+  if (onboarding.role) identityParts.push(`(${onboarding.role})`);
+  if (onboarding.industry) identityParts.push(`in ${onboarding.industry}`);
+  if (onboarding.yearsExperience)
+    identityParts.push(`with ${onboarding.yearsExperience} years of experience`);
+  if (identityParts.length > 0) {
+    parts.push(`User's professional background: ${identityParts.join(" ")}`);
+  }
+
+  // Communication goals
+  if (onboarding.primaryGoal) {
+    parts.push(`Their main communication goal: ${onboarding.primaryGoal}`);
+  }
+  if (onboarding.communicationGoals?.length > 0) {
+    parts.push(
+      `Areas they want to improve: ${onboarding.communicationGoals
+        .map((g) => g.replace(/_/g, " "))
+        .join(", ")}`
+    );
+  }
+
+  // Challenges
+  if (onboarding.challengingSituations?.length > 0) {
+    parts.push(
+      `Situations they find challenging: ${onboarding.challengingSituations
+        .map((s) => s.replace(/_/g, " "))
+        .join(", ")}`
+    );
+  }
+  if (onboarding.challengeDescription) {
+    parts.push(`Their self-described challenge: "${onboarding.challengeDescription}"`);
+  }
+
+  // Comfort level
+  if (onboarding.comfortLevel) {
+    const comfortLabels: Record<number, string> = {
+      1: "very uncomfortable with difficult conversations",
+      2: "somewhat uncomfortable with difficult conversations",
+      3: "moderately comfortable with difficult conversations",
+      4: "fairly comfortable with difficult conversations",
+      5: "very confident with difficult conversations",
+    };
+    parts.push(`Comfort level: ${comfortLabels[onboarding.comfortLevel] || "unknown"}`);
+  }
+
+  // Experience
+  if (onboarding.priorExperience) {
+    const expLabels: Record<string, string> = {
+      none: "no prior communication training",
+      some_reading: "has done some self-directed reading on communication",
+      workshops: "has attended communication workshops",
+      coaching: "has had professional communication coaching",
+      extensive: "has extensive communication training background",
+    };
+    parts.push(
+      `Prior training: ${expLabels[onboarding.priorExperience] || onboarding.priorExperience}`
+    );
+  }
+
+  // AI response style preference
+  if (settings?.aiResponseStyle && settings.aiResponseStyle !== "balanced") {
+    parts.push(`User prefers ${settings.aiResponseStyle} AI responses`);
+  }
+
+  if (parts.length === 0) return "";
+
+  return `\n\n--- USER BACKGROUND (personalize your coaching to this person) ---\n${parts.join("\n")}`;
 }
 
 /**

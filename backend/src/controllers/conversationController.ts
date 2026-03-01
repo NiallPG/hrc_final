@@ -13,6 +13,7 @@ import {
   findSimilarConversations,
   isPineconeConfigured,
 } from "../services/vectorService";
+import { buildUserBackgroundString } from "../services/prompts";
 
 /** Detect OpenAI quota/rate-limit (429) and return user-friendly response. */
 function handleOpenAIError(res: Response, error: any, fallbackMessage: string) {
@@ -111,11 +112,16 @@ export const startConversation = async (
     conversation.status = "active";
     await conversation.save();
 
+    // Build personalized context from user onboarding data
+    const userBackground = buildUserBackgroundString(req.user?.onboarding, req.user?.settings);
+    const suggestionsCount = req.user?.settings?.suggestionsCount || 4;
+
     // Generate initial suggestions
     const suggestions = await generateUserSuggestions(
       conversation.context,
       conversation.messages,
-      4 // Include 4 options (3 suggestions + 1 custom option)
+      suggestionsCount,
+      userBackground
     );
 
     res.status(200).json({
@@ -190,11 +196,16 @@ export const submitUserResponse = async (
 
     await conversation.save();
 
+    // Build personalized context from user onboarding data
+    const userBackground = buildUserBackgroundString(req.user?.onboarding, req.user?.settings);
+    const suggestionsCount = req.user?.settings?.suggestionsCount || 4;
+
     // Generate next suggestions for user
     const nextSuggestions = await generateUserSuggestions(
       conversation.context,
       conversation.messages,
-      4
+      suggestionsCount,
+      userBackground
     );
 
     res.status(200).json({
@@ -247,11 +258,13 @@ export const getCustomMessageFeedback = async (
       return;
     }
 
-    // Generate feedback
+    // Generate feedback with personalized context
+    const userBackground = buildUserBackgroundString(req.user?.onboarding, req.user?.settings);
     const feedbackResponse = await generateFeedbackOnCustomMessage(
       conversation.context,
       conversation.messages,
-      message
+      message,
+      userBackground
     );
 
     res.status(200).json({
@@ -507,10 +520,12 @@ export const analyzeConversation = async (
       return;
     }
 
-    // Generate comprehensive analysis
+    // Generate comprehensive analysis with personalized context
+    const userBackground = buildUserBackgroundString(req.user?.onboarding, req.user?.settings);
     const analysis = await generateConversationAnalysis(
       conversation.context,
-      conversation.messages
+      conversation.messages,
+      userBackground
     );
 
     res.status(200).json({
@@ -777,7 +792,8 @@ export const compareConversations = async (
       later = conversationA;
     }
 
-    // Generate comparison analysis
+    // Generate comparison analysis with personalized context
+    const userBackground = buildUserBackgroundString(req.user?.onboarding, req.user?.settings);
     const comparison = await generateConversationComparison(
       earlier.context,
       earlier.messages,
@@ -786,7 +802,8 @@ export const compareConversations = async (
       later.context,
       later.messages,
       later.title,
-      new Date(later.createdAt).toLocaleDateString()
+      new Date(later.createdAt).toLocaleDateString(),
+      userBackground
     );
 
     res.status(200).json({

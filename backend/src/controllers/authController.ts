@@ -57,6 +57,9 @@ export const signup = async (req: Request, res: Response): Promise<void> => {
           id: user._id,
           email: user.email,
           name: user.name,
+          profile: user.profile,
+          settings: user.settings,
+          onboardingComplete: user.onboarding?.isComplete ?? false,
         },
         token,
       },
@@ -110,6 +113,9 @@ export const login = async (req: Request, res: Response): Promise<void> => {
     // Generate token
     const token = generateToken((user._id as any).toString());
 
+    // Fetch full user (login query has +password, refetch without it)
+    const fullUser = await User.findById(user._id);
+
     // Send response
     res.status(200).json({
       success: true,
@@ -119,6 +125,9 @@ export const login = async (req: Request, res: Response): Promise<void> => {
           id: user._id,
           email: user.email,
           name: user.name,
+          profile: fullUser?.profile,
+          settings: fullUser?.settings,
+          onboardingComplete: fullUser?.onboarding?.isComplete ?? false,
         },
         token,
       },
@@ -148,6 +157,9 @@ export const getMe = async (req: Request, res: Response): Promise<void> => {
           id: user._id,
           email: user.email,
           name: user.name,
+          profile: user.profile,
+          settings: user.settings,
+          onboardingComplete: user.onboarding?.isComplete ?? false,
         },
       },
     });

@@ -2,5 +2,6 @@
 export * as authController from "./authController";
 export * as conversationController from "./conversationController";
 export * as metricsController from "./metricsController";
+export * as userController from "./userController";
 
 export default {};

@@ -128,14 +128,15 @@ interface ConversationAnalysisResponse {
 export const generateUserSuggestions = async (
   context: IContext,
   conversationHistory: IMessage[],
-  count: number = 5
+  count: number = 5,
+  userBackground: string = ""
 ): Promise<SuggestionResponse> => {
   try {
     const prompt = getUserSuggestionsPrompt(
       context,
       conversationHistory,
       count
-    );
+    ) + userBackground;
 
     const completion = await getOpenAIClient().chat.completions.create({
       model: "gpt-4o-mini",
@@ -164,14 +165,15 @@ export const generateUserSuggestions = async (
 export const generateFeedbackOnCustomMessage = async (
   context: IContext,
   conversationHistory: IMessage[],
-  customMessage: string
+  customMessage: string,
+  userBackground: string = ""
 ): Promise<FeedbackResponse> => {
   try {
     const prompt = getFeedbackPrompt(
       context,
       conversationHistory,
       customMessage
-    );
+    ) + userBackground;
 
     const completion = await getOpenAIClient().chat.completions.create({
       model: "gpt-4o-mini",
@@ -292,10 +294,11 @@ interface ConversationComparisonResponse {
  */
 export const generateConversationAnalysis = async (
   context: IContext,
-  conversationHistory: IMessage[]
+  conversationHistory: IMessage[],
+  userBackground: string = ""
 ): Promise<ConversationAnalysisResponse> => {
   try {
-    const prompt = getConversationAnalysisPrompt(context, conversationHistory);
+    const prompt = getConversationAnalysisPrompt(context, conversationHistory) + userBackground;
 
     const completion = await getOpenAIClient().chat.completions.create({
       model: "gpt-4o-mini",
@@ -329,7 +332,8 @@ export const generateConversationComparison = async (
   contextB: IContext,
   messagesB: IMessage[],
   titleB: string,
-  dateB: string
+  dateB: string,
+  userBackground: string = ""
 ): Promise<ConversationComparisonResponse> => {
   try {
     const prompt = getConversationComparisonPrompt(
@@ -341,7 +345,7 @@ export const generateConversationComparison = async (
       messagesB,
       titleB,
       dateB
-    );
+    ) + userBackground;
 
     const completion = await getOpenAIClient().chat.completions.create({
       model: "gpt-4o-mini",

@@ -2,6 +2,7 @@ import { Router } from "express";
 import authRoutes from "./authRoutes";
 import conversationRoutes from "./conversationRoutes";
 import metricsRoutes from "./metricsRoutes";
+import userRoutes from "./userRoutes";
 
 const router = Router();
 
@@ -22,5 +23,8 @@ router.use("/conversations", conversationRoutes);
 
 // Metrics routes
 router.use("/metrics", metricsRoutes);
+
+// User routes (profile, settings, onboarding)
+router.use("/user", userRoutes);
 
 export default router;
