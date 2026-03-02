@@ -24,6 +24,7 @@ import {
   getConversationAnalysisPrompt,
   getConversationComparisonPrompt,
 } from "./prompts";
+import type { CoachingContext } from "./vectorService";
 
 // Lazy initialization to ensure env vars are loaded
 let openai: OpenAI | null = null;
@@ -129,14 +130,13 @@ export const generateUserSuggestions = async (
   context: IContext,
   conversationHistory: IMessage[],
   count: number = 5,
-  userBackground: string = ""
+  userBackground: string = "",
+  ragContext?: CoachingContext | null
 ): Promise<SuggestionResponse> => {
   try {
-    const prompt = getUserSuggestionsPrompt(
-      context,
-      conversationHistory,
-      count
-    ) + userBackground;
+    const prompt =
+      getUserSuggestionsPrompt(context, conversationHistory, count, ragContext) +
+      userBackground;
 
     const completion = await getOpenAIClient().chat.completions.create({
       model: "gpt-4o-mini",
@@ -166,14 +166,17 @@ export const generateFeedbackOnCustomMessage = async (
   context: IContext,
   conversationHistory: IMessage[],
   customMessage: string,
-  userBackground: string = ""
+  userBackground: string = "",
+  ragContext?: CoachingContext | null
 ): Promise<FeedbackResponse> => {
   try {
-    const prompt = getFeedbackPrompt(
-      context,
-      conversationHistory,
-      customMessage
-    ) + userBackground;
+    const prompt =
+      getFeedbackPrompt(
+        context,
+        conversationHistory,
+        customMessage,
+        ragContext
+      ) + userBackground;
 
     const completion = await getOpenAIClient().chat.completions.create({
       model: "gpt-4o-mini",
@@ -295,10 +298,16 @@ interface ConversationComparisonResponse {
 export const generateConversationAnalysis = async (
   context: IContext,
   conversationHistory: IMessage[],
-  userBackground: string = ""
+  userBackground: string = "",
+  ragContext?: CoachingContext | null
 ): Promise<ConversationAnalysisResponse> => {
   try {
-    const prompt = getConversationAnalysisPrompt(context, conversationHistory) + userBackground;
+    const prompt =
+      getConversationAnalysisPrompt(
+        context,
+        conversationHistory,
+        ragContext
+      ) + userBackground;
 
     const completion = await getOpenAIClient().chat.completions.create({
       model: "gpt-4o-mini",
@@ -333,19 +342,22 @@ export const generateConversationComparison = async (
   messagesB: IMessage[],
   titleB: string,
   dateB: string,
-  userBackground: string = ""
+  userBackground: string = "",
+  ragContext?: CoachingContext | null
 ): Promise<ConversationComparisonResponse> => {
   try {
-    const prompt = getConversationComparisonPrompt(
-      contextA,
-      messagesA,
-      titleA,
-      dateA,
-      contextB,
-      messagesB,
-      titleB,
-      dateB
-    ) + userBackground;
+    const prompt =
+      getConversationComparisonPrompt(
+        contextA,
+        messagesA,
+        titleA,
+        dateA,
+        contextB,
+        messagesB,
+        titleB,
+        dateB,
+        ragContext
+      ) + userBackground;
 
     const completion = await getOpenAIClient().chat.completions.create({
       model: "gpt-4o-mini",

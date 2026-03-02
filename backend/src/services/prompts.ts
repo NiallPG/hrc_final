@@ -1,5 +1,6 @@
 import { IContext, IMessage } from "../models/Conversation";
 import { IOnboardingProfile, IUserSettings } from "../models/User";
+import type { CoachingContext } from "./vectorService";
 
 /**
  * DIALOGIX CONVERSATION STRATEGY
@@ -35,6 +36,42 @@ import { IOnboardingProfile, IUserSettings } from "../models/User";
  *
  * This creates a powerful learning environment: framework-guided coaching + realistic practice.
  */
+
+/**
+ * Format RAG context (LMS strategies + past conversations) for injection into prompts.
+ * Returns empty string if context is empty.
+ */
+export function buildRAGContextBlock(ragContext: CoachingContext | null | undefined): string {
+  if (!ragContext) return "";
+  const { strategies, pastConversations } = ragContext;
+  if (strategies.length === 0 && pastConversations.length === 0) return "";
+
+  const parts: string[] = [];
+
+  if (strategies.length > 0) {
+    parts.push(
+      "--- RELEVANT COMMUNICATION STRATEGIES (from our expert library - reference these when coaching) ---",
+      ...strategies.map(
+        (s) =>
+          `### ${s.title} (relevance: ${s.score.toFixed(2)})\n${s.content || "(no content)"}`
+      )
+    );
+  }
+
+  if (pastConversations.length > 0) {
+    parts.push(
+      "--- USER'S RELEVANT PAST CONVERSATIONS ---",
+      pastConversations
+        .map(
+          (c) =>
+            `- "${c.title || "Untitled"}" (similarity: ${c.score.toFixed(2)})`
+        )
+        .join("\n")
+    );
+  }
+
+  return `\n\n${parts.join("\n\n")}\n\nInstructions: Reference the strategies above when giving coaching. Cite specific frameworks (e.g., BATNA, SBI, DESC) when relevant.`;
+}
 
 /**
  * Build context string from conversation context
@@ -159,9 +196,11 @@ export function buildUserBackgroundString(
 export function getUserSuggestionsPrompt(
   context: IContext,
   conversationHistory: IMessage[],
-  count: number = 5
+  count: number = 5,
+  ragContext?: CoachingContext | null
 ): string {
   const contextString = buildContextString(context);
+  const ragBlock = buildRAGContextBlock(ragContext);
   const historyString = buildHistoryString(conversationHistory);
 
   // Extract the last message from the other person (role-player) if conversation has started
@@ -308,6 +347,7 @@ QUALITY INDICATORS:
 - Greater storytelling: Past, present, future flow naturally; archetype matches audience need perfectly; intentionality is clear; DIRECTLY responds to conversation state
 - Good storytelling: Temporal layers present but might feel forced; archetype is appropriate but not optimized; somewhat responsive
 - Poor storytelling: Missing layers; archetype misaligned with audience; no clear intentionality; IGNORES what the other person just said
+${ragBlock}
 
 Return ONLY a JSON object with this format:
 {
@@ -345,10 +385,12 @@ ${
 export function getFeedbackPrompt(
   context: IContext,
   conversationHistory: IMessage[],
-  customMessage: string
+  customMessage: string,
+  ragContext?: CoachingContext | null
 ): string {
   const contextString = buildContextString(context);
   const historyString = buildHistoryString(conversationHistory);
+  const ragBlock = buildRAGContextBlock(ragContext);
 
   return `You are a leadership storytelling coach helping someone develop their narrative communication using the Peak Storytelling Framework.
 
@@ -393,6 +435,7 @@ FRAMEWORK 1: PEAK STORYTELLING STRUCTURE ANALYSIS
 Provide:
 1. Direct feedback (3-4 sentences) addressing them with "you/your" - analyze their storytelling effectiveness through BOTH Flow Process (clarity, raking through) and Peak Framework (temporal integration, archetype alignment)
 2. 3 improved variations that enhance their storytelling capability, each using a different leadership archetype better aligned with the audience's needs
+${ragBlock}
 
 Return ONLY a JSON object with this format:
 {
@@ -521,10 +564,12 @@ Return ONLY a JSON object with this format:
  */
 export function getConversationAnalysisPrompt(
   context: IContext,
-  conversationHistory: IMessage[]
+  conversationHistory: IMessage[],
+  ragContext?: CoachingContext | null
 ): string {
   const contextString = buildContextString(context);
   const historyString = buildHistoryString(conversationHistory);
+  const ragBlock = buildRAGContextBlock(ragContext);
 
   return `You are an expert leadership storytelling coach analyzing a practice conversation using three integrated frameworks: Peak Storytelling, Flow Process, and Behavior-Over-Time development.
 
@@ -686,6 +731,7 @@ Your analysis should:
 • Provide ACTIONABLE guidance for moving to the next developmental stage
 • Balance recognition of strengths with clear growth pathways
 • Use framework vocabulary naturally (P-C-F, archetypes, raking through, dialogical, etc.)
+${ragBlock}
 
 Return ONLY a JSON object with this exact format:
 {
@@ -788,12 +834,14 @@ export function getConversationComparisonPrompt(
   contextB: IContext,
   messagesB: IMessage[],
   titleB: string,
-  dateB: string
+  dateB: string,
+  ragContext?: CoachingContext | null
 ): string {
   const contextStringA = buildContextString(contextA);
   const historyStringA = buildHistoryString(messagesA);
   const contextStringB = buildContextString(contextB);
   const historyStringB = buildHistoryString(messagesB);
+  const ragBlock = buildRAGContextBlock(ragContext);
 
   return `You are an expert leadership storytelling coach comparing TWO practice conversations by the same person to assess their PROGRESS and GROWTH over time.
 
@@ -850,6 +898,7 @@ KEY COMPARISON DIMENSIONS:
 - Persistent Challenges: What issues remain across both conversations?
 
 COACHING APPROACH: Address them DIRECTLY using "you" and "your" throughout. Be encouraging about growth while honest about remaining areas for development.
+${ragBlock}
 
 Return ONLY a JSON object with this exact format:
 {

@@ -20,14 +20,15 @@ export const getPineconeClient = (): Pinecone => {
 };
 
 /** Default index name; override with PINECONE_INDEX_NAME. Use dimension 1536 for OpenAI text-embedding-3-small. */
-export const PINECONE_INDEX_NAME =
+export const getPineconeIndexName = (): string =>
   process.env.PINECONE_INDEX_NAME || "dialogix-conversations";
 
 /**
  * Get the Pinecone index for conversation vectors.
  * Index must exist in Pinecone with dimension 1536 (OpenAI text-embedding-3-small).
+ * Reads PINECONE_INDEX_NAME at call time so .env is applied after dotenv loads.
  */
 export const getPineconeIndex = () => {
   const pc = getPineconeClient();
-  return pc.index(PINECONE_INDEX_NAME);
+  return pc.index(getPineconeIndexName());
 };

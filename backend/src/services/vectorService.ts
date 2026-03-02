@@ -136,3 +136,83 @@ export const removeConversationFromIndex = async (
   const namespace = index.namespace(userId);
   await namespace.deleteOne({ id: conversationId });
 };
+
+/** Namespace for LMS communication strategy documents (shared across users). */
+const LMS_NAMESPACE = "lms-content";
+
+/** Top-K results from each namespace when building coaching context. */
+const RAG_TOP_K = 3;
+
+export interface CoachingStrategy {
+  title: string;
+  category?: string;
+  content: string;
+  score: number;
+}
+
+export interface CoachingPastConversation {
+  title?: string;
+  conversationId: string;
+  score: number;
+}
+
+export interface CoachingContext {
+  strategies: CoachingStrategy[];
+  pastConversations: CoachingPastConversation[];
+}
+
+/**
+ * Query both lms-content and user conversation namespaces in parallel,
+ * returning relevant strategies and past conversations for AI coaching.
+ * Returns empty context if Pinecone is not configured or queries fail.
+ */
+export const getCoachingContext = async (
+  query: string,
+  userId: string
+): Promise<CoachingContext> => {
+  if (!isPineconeConfigured()) {
+    return { strategies: [], pastConversations: [] };
+  }
+
+  try {
+    const vector = await embedText(query.slice(0, 8191));
+    const index = getPineconeIndex();
+
+    const [strategyResult, conversationResult] = await Promise.all([
+      index.namespace(LMS_NAMESPACE).query({
+        vector,
+        topK: RAG_TOP_K,
+        includeMetadata: true,
+      }),
+      index.namespace(userId).query({
+        vector,
+        topK: RAG_TOP_K,
+        includeMetadata: true,
+      }),
+    ]);
+
+    const strategies: CoachingStrategy[] = (strategyResult.matches || [])
+      .filter((m) => m.score != null)
+      .map((m) => ({
+        title: (m.metadata?.title as string) ?? "Strategy",
+        category: m.metadata?.category as string | undefined,
+        content: (m.metadata?.content as string) ?? "",
+        score: m.score!,
+      }));
+
+    const pastConversations: CoachingPastConversation[] = (
+      conversationResult.matches || []
+    )
+      .filter((m) => m.score != null)
+      .map((m) => ({
+        title: m.metadata?.title as string | undefined,
+        conversationId: m.id ?? "",
+        score: m.score!,
+      }));
+
+    return { strategies, pastConversations };
+  } catch (err) {
+    console.error("Pinecone RAG query error:", err);
+    return { strategies: [], pastConversations: [] };
+  }
+};

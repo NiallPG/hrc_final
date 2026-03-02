@@ -1,0 +1,62 @@
+[
+    {
+      "id": "strategy-001",
+      "title": "BATNA Framework for Negotiation",
+      "category": "negotiation",
+      "content": "BATNA (Best Alternative to a Negotiated Agreement) is the most advantageous course of action a party can take if negotiations fail. Before entering any negotiation, identify your BATNA clearly. A strong BATNA gives you leverage and confidence. Steps: (1) List all alternatives available if the negotiation breaks down. (2) Evaluate each alternative realistically. (3) Select the best alternative as your BATNA. (4) Improve your BATNA before negotiating if possible. (5) Never accept a deal worse than your BATNA. During the conversation, avoid revealing your BATNA directly, but let your confidence reflect it. If the other party senses you have strong alternatives, they are more likely to offer favorable terms."
+    },
+    {
+      "id": "strategy-002",
+      "title": "Active Listening Techniques",
+      "category": "general-communication",
+      "content": "Active listening is the foundation of effective communication. It involves fully concentrating on the speaker, understanding their message, and responding thoughtfully. Key techniques: (1) Paraphrasing — restate what the other person said in your own words to confirm understanding. Example: 'So what I'm hearing is that you feel the timeline is too aggressive.' (2) Reflecting emotions — acknowledge the emotional content behind the words. Example: 'It sounds like you're frustrated with the lack of progress.' (3) Clarifying questions — ask open-ended questions to deepen understanding. Example: 'Can you walk me through what specifically concerns you about this approach?' (4) Summarizing — periodically summarize key points to show engagement and keep the conversation on track. (5) Non-verbal cues — maintain eye contact, nod, and use open body language. Avoid interrupting, formulating your response while they are still speaking, or jumping to solutions before understanding the full picture."
+    },
+    {
+      "id": "strategy-003",
+      "title": "The DESC Method for Assertive Communication",
+      "category": "conflict-resolution",
+      "content": "DESC is a structured method for expressing concerns assertively without being aggressive. It stands for Describe, Express, Specify, Consequences. (1) Describe — objectively describe the specific behavior or situation without judgment. Example: 'In the last three team meetings, the discussion moved to other topics before we covered my project updates.' (2) Express — share how the situation affects you using 'I' statements. Example: 'I feel like my contributions aren't being valued, and it's affecting my motivation.' (3) Specify — clearly state what you'd like to change. Example: 'I'd like to have a dedicated 10-minute slot for my updates at the beginning of each meeting.' (4) Consequences — explain the positive outcomes of making the change. Example: 'This would help me stay aligned with the team and ensure my project risks are visible early.' The DESC method works well for workplace feedback, boundary setting, and addressing recurring issues without escalation."
+    },
+    {
+      "id": "strategy-004",
+      "title": "Salary Negotiation Strategy",
+      "category": "negotiation",
+      "content": "Effective salary negotiation requires preparation, timing, and framing. Preparation: Research market rates using Glassdoor, Levels.fyi, and industry reports. Know your value — list specific accomplishments with quantifiable impact (revenue generated, costs saved, projects delivered). Timing: Negotiate after receiving an offer, not during initial interviews. If discussing a raise, align the conversation with performance review cycles or after a major accomplishment. Framing: (1) Anchor high but reasonably — the first number sets the range. Present a number 10-15% above your target. (2) Use collaborative language: 'I'm excited about this role and want to find a number that works for both of us.' (3) Never give a number first if possible — ask 'What range do you have budgeted for this role?' (4) Negotiate the full package — base salary, signing bonus, equity, PTO, remote flexibility, professional development budget. (5) Practice the uncomfortable silence — after stating your number, stop talking. Let the other party respond. (6) If they counter, don't accept immediately. Say 'I appreciate that. Let me take a day to think it through.' This signals that you take the decision seriously."
+    },
+    {
+      "id": "strategy-005",
+      "title": "Giving Constructive Feedback (SBI Model)",
+      "category": "feedback",
+      "content": "The SBI (Situation-Behavior-Impact) model provides a clear framework for delivering feedback that is specific, objective, and actionable. (1) Situation — describe when and where the behavior occurred. Be specific about the context. Example: 'During yesterday's client presentation...' (2) Behavior — describe the observable behavior without assumptions about intent. Example: '...you interrupted the client twice while they were explaining their concerns.' (3) Impact — explain the effect the behavior had on you, the team, or the outcome. Example: '...which made the client visibly frustrated and extended the meeting by 20 minutes.' After delivering SBI feedback, pause and invite the other person to respond. Ask: 'What's your perspective on this?' or 'How do you see it?' This turns feedback into a dialogue rather than a lecture. For positive feedback, the same framework applies: describe the situation, the specific positive behavior, and its impact. This makes praise more meaningful than generic 'great job' comments."
+    },
+    {
+      "id": "strategy-006",
+      "title": "De-escalation Techniques for Heated Conversations",
+      "category": "conflict-resolution",
+      "content": "When a conversation becomes emotionally charged, de-escalation techniques can prevent damage and redirect toward productive outcomes. (1) Regulate yourself first — if you feel your own emotions rising, pause. Take a breath before responding. You cannot de-escalate someone else if you are escalated yourself. (2) Acknowledge their emotion explicitly — say 'I can see this is really important to you' or 'I understand you're frustrated.' Validation does not mean agreement. (3) Lower your voice and slow your pace — matching someone's intensity escalates further. Speaking calmly and slowly creates a pull toward regulation. (4) Find a point of agreement — even a small one. 'We both want this project to succeed' establishes common ground. (5) Propose a time-out if needed — 'I want to give this the attention it deserves. Can we take 15 minutes and come back to this?' This is not avoidance; it is strategic reset. (6) Avoid trigger phrases: 'Calm down,' 'You're overreacting,' 'That's not what happened.' These invalidate emotions and escalate further."
+    },
+    {
+      "id": "strategy-007",
+      "title": "Managing Up — Communicating with Leadership",
+      "category": "workplace-communication",
+      "content": "Managing up means proactively communicating with your manager or leadership to build trust, alignment, and mutual understanding. Key strategies: (1) Lead with the headline — executives want the bottom line first, then supporting details. Start with the conclusion or recommendation, then provide context if asked. (2) Frame problems with solutions — never bring a problem without at least one proposed solution. Say 'We're behind on the timeline. I recommend cutting feature X from v1 to ship on time.' (3) Manage expectations early — if something is going to slip, communicate it as soon as you know, not at the deadline. Bad news doesn't improve with age. (4) Understand their priorities — your manager has goals too. Frame your requests in terms of how they align with what leadership cares about. (5) Document decisions — after important conversations, send a brief follow-up email: 'To confirm, we agreed on X, Y, Z.' This protects both parties and shows professionalism. (6) Ask for feedback regularly — don't wait for annual reviews. 'What's one thing I could do better?' shows initiative and self-awareness."
+    },
+    {
+      "id": "strategy-008",
+      "title": "The Interest-Based Negotiation Approach",
+      "category": "negotiation",
+      "content": "Interest-based negotiation (from the Harvard Negotiation Project's 'Getting to Yes') focuses on underlying interests rather than fixed positions. Principles: (1) Separate the people from the problem — address relationship issues independently from substantive issues. Don't let personal feelings derail the negotiation. (2) Focus on interests, not positions — a position is what someone says they want; an interest is why they want it. Ask 'Why is that important to you?' to uncover interests. Example: Two people arguing over an orange (position). One wants the peel for baking, the other wants the juice (interests). Both can be satisfied. (3) Generate options for mutual gain — brainstorm creative solutions before deciding. Use 'What if...' questions to expand possibilities. (4) Use objective criteria — base the agreement on fair standards (market rates, precedent, expert opinion) rather than willpower. This depersonalizes the negotiation. (5) Know your walk-away point — define it before the conversation. This prevents making concessions under pressure that you'll regret later."
+    },
+    {
+      "id": "strategy-009",
+      "title": "Receiving Feedback Gracefully",
+      "category": "feedback",
+      "content": "How you receive feedback determines whether people will continue giving it to you honestly. Strategies for receiving feedback effectively: (1) Listen without defending — your first instinct will be to explain or justify. Resist it. Just listen and take it in. (2) Ask clarifying questions — 'Can you give me a specific example?' or 'When did you notice this?' helps you understand the feedback fully before reacting. (3) Thank the person — regardless of whether you agree. Giving honest feedback is hard, and acknowledging that effort encourages future honesty. Say 'I appreciate you telling me this.' (4) Take time to process — you don't need to respond immediately. 'Thank you, let me sit with that and come back to you' is perfectly acceptable. (5) Separate the message from the delivery — sometimes feedback is delivered poorly but the content is still valuable. Try to extract the useful signal even if the packaging is rough. (6) Follow up — after reflecting, circle back to the person. Tell them what you plan to do differently. This closes the loop and builds trust. (7) Don't seek reassurance from others — going to a friend to hear 'they were wrong' undermines the growth opportunity."
+    },
+    {
+      "id": "strategy-010",
+      "title": "Difficult Conversation Opening Scripts",
+      "category": "general-communication",
+      "content": "The first 30 seconds of a difficult conversation set the tone for everything that follows. Opening scripts for common scenarios: (1) Requesting a raise: 'I'd like to talk about my compensation. I've been reflecting on my contributions over the past [timeframe] and I think there's a gap between my impact and my current pay. Can we discuss this?' (2) Addressing missed deadlines (as manager): 'I want to check in about the [project] timeline. The deadline was [date] and we're not there yet. I'm not looking to assign blame — I want to understand what happened and how we can adjust going forward.' (3) Setting a boundary: 'I've noticed that [specific pattern]. I want to be honest with you — this isn't working for me because [reason]. Going forward, I'd prefer [specific request].' (4) Giving tough feedback to a peer: 'I have some feedback that might be uncomfortable, but I'm sharing it because I respect you and want to see you succeed. Is now a good time?' (5) Disagreeing with your manager: 'I hear your perspective and I want to share a concern. I'm worried that [specific concern] could lead to [specific risk]. What if we [alternative approach]?' In all cases: be direct, be specific, and open with respect."
+    }
+  ]

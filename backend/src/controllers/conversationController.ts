@@ -11,9 +11,14 @@ import {
   indexConversation,
   removeConversationFromIndex,
   findSimilarConversations,
+  getCoachingContext,
   isPineconeConfigured,
+  toSearchableText,
 } from "../services/vectorService";
-import { buildUserBackgroundString } from "../services/prompts";
+import {
+  buildUserBackgroundString,
+  buildHistoryString,
+} from "../services/prompts";
 
 /** Detect OpenAI quota/rate-limit (429) and return user-friendly response. */
 function handleOpenAIError(res: Response, error: any, fallbackMessage: string) {
@@ -116,12 +121,17 @@ export const startConversation = async (
     const userBackground = buildUserBackgroundString(req.user?.onboarding, req.user?.settings);
     const suggestionsCount = req.user?.settings?.suggestionsCount || 4;
 
+    // RAG: fetch LMS strategies + past conversations for contextual coaching
+    const ragQuery = toSearchableText(conversation.title, conversation.context);
+    const ragContext = await getCoachingContext(ragQuery, String(req.user._id));
+
     // Generate initial suggestions
     const suggestions = await generateUserSuggestions(
       conversation.context,
       conversation.messages,
       suggestionsCount,
-      userBackground
+      userBackground,
+      ragContext
     );
 
     res.status(200).json({
@@ -200,12 +210,18 @@ export const submitUserResponse = async (
     const userBackground = buildUserBackgroundString(req.user?.onboarding, req.user?.settings);
     const suggestionsCount = req.user?.settings?.suggestionsCount || 4;
 
+    // RAG: use last exchange + context for semantic retrieval
+    const lastExchange = conversation.messages.slice(-4).map((m) => m.content).join(" ");
+    const ragQuery = `${conversation.title} ${lastExchange} ${toSearchableText(conversation.title, conversation.context)}`;
+    const ragContext = await getCoachingContext(ragQuery, String(req.user._id));
+
     // Generate next suggestions for user
     const nextSuggestions = await generateUserSuggestions(
       conversation.context,
       conversation.messages,
       suggestionsCount,
-      userBackground
+      userBackground,
+      ragContext
     );
 
     res.status(200).json({
@@ -260,11 +276,17 @@ export const getCustomMessageFeedback = async (
 
     // Generate feedback with personalized context
     const userBackground = buildUserBackgroundString(req.user?.onboarding, req.user?.settings);
+
+    // RAG: use custom message + context for strategy retrieval
+    const ragQuery = `${message} ${toSearchableText(conversation.title, conversation.context)}`;
+    const ragContext = await getCoachingContext(ragQuery, String(req.user._id));
+
     const feedbackResponse = await generateFeedbackOnCustomMessage(
       conversation.context,
       conversation.messages,
       message,
-      userBackground
+      userBackground,
+      ragContext
     );
 
     res.status(200).json({
@@ -522,10 +544,17 @@ export const analyzeConversation = async (
 
     // Generate comprehensive analysis with personalized context
     const userBackground = buildUserBackgroundString(req.user?.onboarding, req.user?.settings);
+
+    // RAG: use full conversation + context for strategy retrieval
+    const historyStr = buildHistoryString(conversation.messages);
+    const ragQuery = `${conversation.title} ${historyStr} ${toSearchableText(conversation.title, conversation.context)}`;
+    const ragContext = await getCoachingContext(ragQuery, String(req.user._id));
+
     const analysis = await generateConversationAnalysis(
       conversation.context,
       conversation.messages,
-      userBackground
+      userBackground,
+      ragContext
     );
 
     res.status(200).json({
@@ -794,6 +823,11 @@ export const compareConversations = async (
 
     // Generate comparison analysis with personalized context
     const userBackground = buildUserBackgroundString(req.user?.onboarding, req.user?.settings);
+
+    // RAG: use both titles + contexts for strategy retrieval
+    const ragQuery = `${earlier.title} ${later.title} ${toSearchableText(earlier.title, earlier.context)} ${toSearchableText(later.title, later.context)}`;
+    const ragContext = await getCoachingContext(ragQuery, String(req.user._id));
+
     const comparison = await generateConversationComparison(
       earlier.context,
       earlier.messages,
@@ -803,7 +837,8 @@ export const compareConversations = async (
       later.messages,
       later.title,
       new Date(later.createdAt).toLocaleDateString(),
-      userBackground
+      userBackground,
+      ragContext
     );
 
     res.status(200).json({

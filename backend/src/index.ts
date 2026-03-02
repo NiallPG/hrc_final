@@ -1,13 +1,12 @@
+// Load .env first so PINECONE_INDEX_NAME etc. are available when other modules load
+import "dotenv/config";
+
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
-import dotenv from "dotenv";
 import { connectDB } from "./config/database";
 import routes from "./routes";
-
-// Load environment variables (must run from backend directory so .env is found)
-dotenv.config();
 
 const app = express();
 const PORT = parseInt(process.env.PORT || "4000", 10);
