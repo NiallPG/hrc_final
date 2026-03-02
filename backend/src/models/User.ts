@@ -20,6 +20,8 @@ export interface IUserSettings {
   weeklyDigest: boolean;
   theme: "light" | "dark" | "system";
   analyticsEnabled: boolean;
+  fontSize: "small" | "medium" | "large" | "extraLarge";
+  highContrast: boolean;
 }
 
 export interface IOnboardingProfile {
@@ -50,6 +52,8 @@ export interface IUser extends Document {
   profile: IUserProfile;
   settings: IUserSettings;
   onboarding: IOnboardingProfile;
+  personalitySummary?: string;
+  personalitySummaryGeneratedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
@@ -91,6 +95,12 @@ const settingsSchema = new Schema<IUserSettings>(
       default: "system",
     },
     analyticsEnabled: { type: Boolean, default: true },
+    fontSize: {
+      type: String,
+      enum: ["small", "medium", "large", "extraLarge"],
+      default: "medium",
+    },
+    highContrast: { type: Boolean, default: false },
   },
   { _id: false }
 );
@@ -158,6 +168,8 @@ const userSchema = new Schema<IUser>(
       type: onboardingSchema,
       default: () => ({}),
     },
+    personalitySummary: { type: String, trim: true },
+    personalitySummaryGeneratedAt: { type: Date },
   },
   {
     timestamps: true,

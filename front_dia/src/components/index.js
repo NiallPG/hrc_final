@@ -9,4 +9,5 @@ export { default as FeedbackModal } from './FeedbackModal';
 export { default as DebugAuthButtons } from './DebugAuthButtons';
 export { default as InsightCard } from './InsightCard';
 export { default as ConversationAnalysisModal } from './ConversationAnalysisModal';
+export { default as NotificationBell } from './NotificationBell';
 

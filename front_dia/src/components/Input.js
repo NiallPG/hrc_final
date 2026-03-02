@@ -42,6 +42,8 @@ const Input = ({
           editable={editable}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
+          accessibilityLabel={label || placeholder}
+          accessibilityState={{ disabled: !editable }}
           {...props}
         />
         {secureTextEntry && (

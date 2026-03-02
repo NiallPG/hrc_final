@@ -1,118 +1,397 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert, TouchableOpacity } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Alert,
+  TouchableOpacity,
+  Switch,
+  ActivityIndicator,
+  RefreshControl,
+} from 'react-native';
 import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
-import { COLORS, SPACING, FONTS } from '../../config';
-import StorageDebugPanel from '../../components/StorageDebugPanel';
+import { userAPI } from '../../services/api';
+import NotificationBell from '../../components/NotificationBell';
+import { COLORS, SPACING, FONTS, BORDER_RADIUS } from '../../config';
+
+const AI_STYLE_OPTIONS = [
+  { key: 'concise', label: 'Concise' },
+  { key: 'balanced', label: 'Balanced' },
+  { key: 'detailed', label: 'Detailed' },
+];
+
+const THEME_OPTIONS = [
+  { key: 'light', label: 'Light' },
+  { key: 'dark', label: 'Dark' },
+  { key: 'system', label: 'System' },
+];
 
 export default function ProfileScreen() {
   const { user, logout, isAuthenticated } = useAuth();
   const router = useRouter();
 
-  // Monitor auth state and redirect when logged out
+  const [refreshing, setRefreshing] = useState(false);
+  const [personalitySummary, setPersonalitySummary] = useState(null);
+  const [summaryLoading, setSummaryLoading] = useState(true);
+  const [summaryRefreshing, setSummaryRefreshing] = useState(false);
+
+  // Settings state
+  const [settings, setSettings] = useState({
+    aiResponseStyle: 'balanced',
+    suggestionsCount: 4,
+    practiceReminders: true,
+    weeklyDigest: true,
+    theme: 'system',
+    analyticsEnabled: true,
+  });
+  const [settingsLoading, setSettingsLoading] = useState(true);
+
   React.useEffect(() => {
     if (!isAuthenticated) {
-      console.log('User not authenticated, redirecting to login...');
       router.replace('/login');
     }
   }, [isAuthenticated]);
 
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = useCallback(async () => {
+    await Promise.all([loadSettings(), loadPersonalitySummary()]);
+  }, []);
+
+  const loadSettings = async () => {
+    try {
+      const response = await userAPI.getSettings();
+      if (response.success && response.data) {
+        setSettings(prev => ({ ...prev, ...response.data }));
+      }
+    } catch (error) {
+      console.warn('Failed to load settings:', error.message);
+    } finally {
+      setSettingsLoading(false);
+    }
+  };
+
+  const loadPersonalitySummary = async () => {
+    try {
+      const response = await userAPI.getPersonalitySummary();
+      if (response.success && response.data) {
+        setPersonalitySummary(response.data);
+      }
+    } catch (error) {
+      console.warn('Failed to load personality summary:', error.message);
+    } finally {
+      setSummaryLoading(false);
+    }
+  };
+
+  const handleRefreshSummary = async () => {
+    setSummaryRefreshing(true);
+    try {
+      const response = await userAPI.refreshPersonalitySummary();
+      if (response.success && response.data) {
+        setPersonalitySummary(response.data);
+      }
+    } catch (error) {
+      Alert.alert('Error', 'Failed to refresh personality summary.');
+    } finally {
+      setSummaryRefreshing(false);
+    }
+  };
+
+  const updateSetting = async (key, value) => {
+    const prev = settings[key];
+    setSettings(s => ({ ...s, [key]: value }));
+    try {
+      await userAPI.updateSettings({ [key]: value });
+    } catch (error) {
+      setSettings(s => ({ ...s, [key]: prev }));
+      console.warn('Failed to update setting:', error.message);
+    }
+  };
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await loadData();
+    setRefreshing(false);
+  };
+
   const handleLogout = () => {
-    Alert.alert(
-      'Logout',
-      'Are you sure you want to logout?',
-      [
-        {
-          text: 'Cancel',
-          style: 'cancel',
+    Alert.alert('Logout', 'Are you sure you want to logout?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Logout',
+        style: 'destructive',
+        onPress: async () => {
+          await logout();
+          setTimeout(() => router.replace('/login'), 100);
         },
-        {
-          text: 'Logout',
-          style: 'destructive',
-          onPress: async () => {
-            console.log('🚪 Logout button clicked');
-            const result = await logout();
-            console.log('Logout result:', result);
-            
-            // Force redirect to login regardless of result
-            // The auth state change will trigger the useEffect above
-            setTimeout(() => {
-              router.replace('/login');
-            }, 100);
-          },
-        },
-      ]
-    );
+      },
+    ]);
   };
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView
+      style={styles.container}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />
+      }
+    >
       <View style={styles.content}>
-        <Text style={styles.title}>Profile & Settings</Text>
-        <Text style={styles.subtitle}>Manage your account and preferences</Text>
-        
-        {/* Storage Debug Panel - TEMPORARY FOR DEBUGGING */}
-        {/* <StorageDebugPanel /> */}
-        
-        {/* User Info Section */}
-        <View style={styles.userInfoSection}>
-          <Text style={styles.sectionTitle}>Account Information</Text>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>Name:</Text>
-            <Text style={styles.infoValue}>{user?.name || 'N/A'}</Text>
+        {/* Header Row */}
+        <View style={styles.headerRow}>
+          <View>
+            <Text style={styles.title}>Settings</Text>
+            <Text style={styles.subtitle}>Manage your account and preferences</Text>
           </View>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>Email:</Text>
-            <Text style={styles.infoValue}>{user?.email || 'N/A'}</Text>
+          <NotificationBell />
+        </View>
+
+        {/* Personality Summary */}
+        <View style={styles.summaryCard}>
+          <View style={styles.summaryHeader}>
+            <View style={styles.summaryIconRow}>
+              <Ionicons name="sparkles" size={20} color={COLORS.primary} />
+              <Text style={styles.summaryTitle}>Your Communication Style</Text>
+            </View>
+            <TouchableOpacity
+              onPress={handleRefreshSummary}
+              disabled={summaryRefreshing}
+              accessibilityLabel="Refresh personality summary"
+              accessibilityRole="button"
+            >
+              {summaryRefreshing ? (
+                <ActivityIndicator size="small" color={COLORS.primary} />
+              ) : (
+                <Ionicons name="refresh" size={20} color={COLORS.primary} />
+              )}
+            </TouchableOpacity>
+          </View>
+          {summaryLoading ? (
+            <ActivityIndicator style={{ marginVertical: SPACING.md }} color={COLORS.primary} />
+          ) : personalitySummary?.summary ? (
+            <Text style={styles.summaryText}>{personalitySummary.summary}</Text>
+          ) : (
+            <Text style={styles.summaryPlaceholder}>
+              Complete your profile and a few conversations to generate your personality summary.
+            </Text>
+          )}
+        </View>
+
+        {/* Profile Information */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Profile Information</Text>
+            <TouchableOpacity
+              onPress={() => router.push('/edit-profile')}
+              accessibilityLabel="Edit profile"
+              accessibilityRole="button"
+            >
+              <Text style={styles.editLink}>Edit</Text>
+            </TouchableOpacity>
+          </View>
+          <View style={styles.infoCard}>
+            <InfoRow label="Name" value={user?.name || 'N/A'} />
+            <InfoRow label="Email" value={user?.email || 'N/A'} />
           </View>
         </View>
 
-        {/* Settings Section */}
-        <View style={styles.settingsSection}>
-          <Text style={styles.sectionTitle}>Settings</Text>
-          
-          <TouchableOpacity style={styles.settingItem}>
-            <Text style={styles.settingText}>Notifications</Text>
-            <Text style={styles.settingArrow}>›</Text>
-          </TouchableOpacity>
-          
-          <TouchableOpacity style={styles.settingItem}>
-            <Text style={styles.settingText}>Privacy & Security</Text>
-            <Text style={styles.settingArrow}>›</Text>
-          </TouchableOpacity>
-          
-          <TouchableOpacity 
-            style={styles.settingItem}
+        {/* Account Preferences */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Account Preferences</Text>
+
+          {/* AI Response Style */}
+          <Text style={styles.prefLabel}>AI Response Style</Text>
+          <View style={styles.segmentRow}>
+            {AI_STYLE_OPTIONS.map((opt) => (
+              <TouchableOpacity
+                key={opt.key}
+                style={[
+                  styles.segmentButton,
+                  settings.aiResponseStyle === opt.key && styles.segmentButtonActive,
+                ]}
+                onPress={() => updateSetting('aiResponseStyle', opt.key)}
+                accessibilityLabel={`AI style: ${opt.label}`}
+                accessibilityRole="button"
+                accessibilityState={{ selected: settings.aiResponseStyle === opt.key }}
+              >
+                <Text
+                  style={[
+                    styles.segmentText,
+                    settings.aiResponseStyle === opt.key && styles.segmentTextActive,
+                  ]}
+                >
+                  {opt.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {/* Suggestions Count */}
+          <Text style={styles.prefLabel}>Suggestions per Turn</Text>
+          <View style={styles.segmentRow}>
+            {[2, 3, 4, 5, 6].map((num) => (
+              <TouchableOpacity
+                key={num}
+                style={[
+                  styles.segmentButton,
+                  settings.suggestionsCount === num && styles.segmentButtonActive,
+                ]}
+                onPress={() => updateSetting('suggestionsCount', num)}
+                accessibilityLabel={`${num} suggestions per turn`}
+                accessibilityRole="button"
+                accessibilityState={{ selected: settings.suggestionsCount === num }}
+              >
+                <Text
+                  style={[
+                    styles.segmentText,
+                    settings.suggestionsCount === num && styles.segmentTextActive,
+                  ]}
+                >
+                  {num}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {/* Theme */}
+          <Text style={styles.prefLabel}>Theme</Text>
+          <View style={styles.segmentRow}>
+            {THEME_OPTIONS.map((opt) => (
+              <TouchableOpacity
+                key={opt.key}
+                style={[
+                  styles.segmentButton,
+                  settings.theme === opt.key && styles.segmentButtonActive,
+                ]}
+                onPress={() => updateSetting('theme', opt.key)}
+                accessibilityLabel={`Theme: ${opt.label}`}
+                accessibilityRole="button"
+                accessibilityState={{ selected: settings.theme === opt.key }}
+              >
+                <Text
+                  style={[
+                    styles.segmentText,
+                    settings.theme === opt.key && styles.segmentTextActive,
+                  ]}
+                >
+                  {opt.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {/* Toggle Settings */}
+          <ToggleRow
+            label="Practice Reminders"
+            value={settings.practiceReminders}
+            onToggle={(v) => updateSetting('practiceReminders', v)}
+          />
+          <ToggleRow
+            label="Weekly Digest"
+            value={settings.weeklyDigest}
+            onToggle={(v) => updateSetting('weeklyDigest', v)}
+          />
+          <ToggleRow
+            label="Analytics"
+            value={settings.analyticsEnabled}
+            onToggle={(v) => updateSetting('analyticsEnabled', v)}
+          />
+        </View>
+
+        {/* Navigation Links */}
+        <View style={styles.section}>
+          <SettingLink
+            icon="notifications-outline"
+            label="Notifications"
+            onPress={() => router.push('/notifications')}
+          />
+          <SettingLink
+            icon="accessibility-outline"
+            label="Accessibility"
+            onPress={() => router.push('/accessibility')}
+          />
+          <SettingLink
+            icon="lock-closed-outline"
+            label="Change Password"
             onPress={() => router.push('/change-password')}
-          >
-            <Text style={styles.settingText}>Change Password</Text>
-            <Text style={styles.settingArrow}>›</Text>
-          </TouchableOpacity>
-          
-          <TouchableOpacity style={styles.settingItem}>
-            <Text style={styles.settingText}>Help & Support</Text>
-            <Text style={styles.settingArrow}>›</Text>
-          </TouchableOpacity>
+          />
+          <SettingLink
+            icon="help-circle-outline"
+            label="Help & Support"
+            onPress={() => Alert.alert('Help & Support', 'Contact support@dialogix.app for assistance.')}
+          />
         </View>
 
-        {/* Logout Section */}
-        <View style={styles.logoutSection}>
-          <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-            <Text style={styles.logoutButtonText}>Logout</Text>
-          </TouchableOpacity>
-        </View>
+        {/* Logout */}
+        <TouchableOpacity
+          style={styles.logoutButton}
+          onPress={handleLogout}
+          accessibilityLabel="Logout"
+          accessibilityRole="button"
+        >
+          <Ionicons name="log-out-outline" size={20} color={COLORS.error} />
+          <Text style={styles.logoutButtonText}>Logout</Text>
+        </TouchableOpacity>
 
         {/* App Info */}
         <View style={styles.appInfoSection}>
           <Text style={styles.appInfoText}>Dialogix v1.0.0</Text>
-          <Text style={styles.appInfoText}>© 2025 Dialogix</Text>
         </View>
-
-        
       </View>
     </ScrollView>
   );
 }
+
+/* ---------- Sub-components ---------- */
+
+function InfoRow({ label, value }) {
+  return (
+    <View style={styles.infoRow}>
+      <Text style={styles.infoLabel}>{label}</Text>
+      <Text style={styles.infoValue}>{value}</Text>
+    </View>
+  );
+}
+
+function ToggleRow({ label, value, onToggle }) {
+  return (
+    <View style={styles.toggleRow}>
+      <Text style={styles.toggleLabel}>{label}</Text>
+      <Switch
+        value={value}
+        onValueChange={onToggle}
+        trackColor={{ false: COLORS.light, true: COLORS.primary }}
+        thumbColor={COLORS.white}
+        accessibilityLabel={`Toggle ${label}`}
+        accessibilityRole="switch"
+      />
+    </View>
+  );
+}
+
+function SettingLink({ icon, label, onPress }) {
+  return (
+    <TouchableOpacity
+      style={styles.settingItem}
+      onPress={onPress}
+      accessibilityLabel={label}
+      accessibilityRole="button"
+    >
+      <View style={styles.settingItemLeft}>
+        <Ionicons name={icon} size={22} color={COLORS.text.secondary} />
+        <Text style={styles.settingText}>{label}</Text>
+      </View>
+      <Ionicons name="chevron-forward" size={20} color={COLORS.text.light} />
+    </TouchableOpacity>
+  );
+}
+
+/* ---------- Styles ---------- */
 
 const styles = StyleSheet.create({
   container: {
@@ -123,28 +402,87 @@ const styles = StyleSheet.create({
     padding: SPACING.lg,
     paddingTop: SPACING.xxl + 20,
   },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: SPACING.xl,
+  },
   title: {
     fontSize: FONTS.sizes.xxl,
-    fontWeight: "bold",
+    fontWeight: 'bold',
     color: COLORS.text.primary,
-    marginBottom: SPACING.sm,
+    marginBottom: SPACING.xs,
   },
   subtitle: {
-    fontSize: FONTS.sizes.lg,
+    fontSize: FONTS.sizes.md,
     color: COLORS.text.secondary,
+  },
+
+  // Personality Summary
+  summaryCard: {
+    backgroundColor: '#fef2f2',
+    borderRadius: BORDER_RADIUS.lg,
+    padding: SPACING.lg,
+    marginBottom: SPACING.xl,
+    borderWidth: 1,
+    borderColor: '#fecaca',
+  },
+  summaryHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: SPACING.sm,
+  },
+  summaryIconRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  summaryTitle: {
+    fontSize: FONTS.sizes.md,
+    fontWeight: '700',
+    color: COLORS.text.primary,
+  },
+  summaryText: {
+    fontSize: FONTS.sizes.sm,
+    color: COLORS.text.primary,
+    lineHeight: 22,
+  },
+  summaryPlaceholder: {
+    fontSize: FONTS.sizes.sm,
+    color: COLORS.text.secondary,
+    fontStyle: 'italic',
+    lineHeight: 20,
+  },
+
+  // Sections
+  section: {
     marginBottom: SPACING.xl,
   },
-  userInfoSection: {
-    backgroundColor: '#f8f9fa',
-    padding: SPACING.lg,
-    borderRadius: 12,
-    marginBottom: SPACING.xl,
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: SPACING.md,
   },
   sectionTitle: {
     fontSize: FONTS.sizes.lg,
-    fontWeight: 'bold',
+    fontWeight: '700',
     color: COLORS.text.primary,
-    marginBottom: SPACING.md,
+    marginBottom: SPACING.sm,
+  },
+  editLink: {
+    fontSize: FONTS.sizes.sm,
+    color: COLORS.primary,
+    fontWeight: '600',
+  },
+
+  // Info Card
+  infoCard: {
+    backgroundColor: '#f8f9fa',
+    padding: SPACING.lg,
+    borderRadius: BORDER_RADIUS.lg,
   },
   infoRow: {
     flexDirection: 'row',
@@ -165,66 +503,103 @@ const styles = StyleSheet.create({
     flex: 1,
     textAlign: 'right',
   },
-  settingsSection: {
-    marginBottom: SPACING.xl,
+
+  // Preferences
+  prefLabel: {
+    fontSize: FONTS.sizes.sm,
+    fontWeight: '600',
+    color: COLORS.text.primary,
+    marginTop: SPACING.md,
+    marginBottom: SPACING.sm,
   },
+  segmentRow: {
+    flexDirection: 'row',
+    backgroundColor: '#f8f9fa',
+    borderRadius: BORDER_RADIUS.md,
+    padding: 3,
+    gap: 3,
+  },
+  segmentButton: {
+    flex: 1,
+    paddingVertical: SPACING.sm,
+    alignItems: 'center',
+    borderRadius: BORDER_RADIUS.sm,
+  },
+  segmentButtonActive: {
+    backgroundColor: COLORS.primary,
+  },
+  segmentText: {
+    fontSize: FONTS.sizes.sm,
+    color: COLORS.text.secondary,
+    fontWeight: '600',
+  },
+  segmentTextActive: {
+    color: COLORS.white,
+  },
+
+  // Toggles
+  toggleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: SPACING.sm + 2,
+    marginTop: SPACING.xs,
+  },
+  toggleLabel: {
+    fontSize: FONTS.sizes.md,
+    color: COLORS.text.primary,
+  },
+
+  // Setting Links
   settingItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: SPACING.md,
-    paddingHorizontal: SPACING.lg,
+    paddingHorizontal: SPACING.md,
     backgroundColor: '#f8f9fa',
     marginBottom: SPACING.sm,
-    borderRadius: 8,
+    borderRadius: BORDER_RADIUS.md,
+  },
+  settingItemLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
   },
   settingText: {
     fontSize: FONTS.sizes.md,
     color: COLORS.text.primary,
   },
-  settingArrow: {
-    fontSize: FONTS.sizes.lg,
-    color: COLORS.text.secondary,
-  },
-  logoutSection: {
+
+  // Logout
+  logoutButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.sm,
+    backgroundColor: COLORS.white,
+    borderWidth: 2,
+    borderColor: COLORS.error,
+    borderRadius: BORDER_RADIUS.lg,
+    padding: SPACING.md,
     marginBottom: SPACING.xl,
   },
-  logoutButton: {
-    backgroundColor: COLORS.error,
-    paddingVertical: SPACING.md,
-    paddingHorizontal: SPACING.lg,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
   logoutButtonText: {
-    fontSize: FONTS.sizes.md,
-    color: COLORS.white,
+    color: COLORS.error,
+    fontSize: FONTS.sizes.lg,
     fontWeight: '600',
   },
+
+  // App Info
   appInfoSection: {
     alignItems: 'center',
-    paddingTop: SPACING.lg,
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.xxl,
     borderTopWidth: 1,
     borderTopColor: '#e9ecef',
   },
   appInfoText: {
     fontSize: FONTS.sizes.sm,
-    color: COLORS.text.secondary,
-    marginBottom: SPACING.sm,
-  },
-  logoutButton: {
-    backgroundColor: COLORS.white,
-    borderWidth: 2,
-    borderColor: COLORS.error || "#dc3545",
-    borderRadius: 12,
-    padding: SPACING.md,
-    alignItems: "center",
-    marginTop: SPACING.md,
-    marginBottom: SPACING.xl,
-  },
-  logoutButtonText: {
-    color: COLORS.error || "#dc3545",
-    fontSize: FONTS.sizes.lg,
-    fontWeight: "600",
+    color: COLORS.text.light,
   },
 });

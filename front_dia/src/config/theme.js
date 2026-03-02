@@ -15,6 +15,22 @@ export const COLORS = {
   },
 };
 
+export const HIGH_CONTRAST_COLORS = {
+  primary: '#cc0000',
+  secondary: '#c5b800',
+  dark: '#000000',
+  light: '#767676',
+  white: '#ffffff',
+  error: '#cc0000',
+  success: '#006600',
+  text: {
+    primary: '#000000',
+    secondary: '#333333',
+    light: '#555555',
+    white: '#ffffff',
+  },
+};
+
 export const SPACING = {
   xs: 4,
   sm: 8,
@@ -24,18 +40,32 @@ export const SPACING = {
   xxl: 48,
 };
 
+const BASE_FONT_SIZES = {
+  xs: 12,
+  sm: 14,
+  md: 16,
+  lg: 18,
+  xl: 24,
+  xxl: 32,
+};
+
 export const FONTS = {
   regular: 'System',
   medium: 'System',
   bold: 'System',
-  sizes: {
-    xs: 12,
-    sm: 14,
-    md: 16,
-    lg: 18,
-    xl: 24,
-    xxl: 32,
-  },
+  sizes: { ...BASE_FONT_SIZES },
+};
+
+/**
+ * Returns a FONTS.sizes object scaled by the given multiplier.
+ * Usage: const scaled = getScaledFonts(1.2); // large
+ */
+export const getScaledFonts = (scale = 1) => {
+  const scaled = {};
+  for (const key of Object.keys(BASE_FONT_SIZES)) {
+    scaled[key] = Math.round(BASE_FONT_SIZES[key] * scale);
+  }
+  return scaled;
 };
 
 export const BORDER_RADIUS = {
@@ -71,9 +101,11 @@ export const SHADOWS = {
 
 export default {
   COLORS,
-  SPACING,
+  HIGH_CONTRAST_COLORS,
   FONTS,
+  SPACING,
   BORDER_RADIUS,
   SHADOWS,
+  getScaledFonts,
 };
 

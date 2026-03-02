@@ -13,7 +13,11 @@ const MessageBubble = ({ message, isUser }) => {
         </View>
       )}
 
-      <View style={[styles.bubble, isUser ? styles.userBubble : styles.otherBubble]}>
+      <View
+        style={[styles.bubble, isUser ? styles.userBubble : styles.otherBubble]}
+        accessibilityLabel={`${isUser ? 'You' : 'Other person'} said: ${message.content}`}
+        accessibilityRole="text"
+      >
         {message.isCustomMessage && (
           <View style={styles.customBadge}>
             <Ionicons name="create-outline" size={10} color={COLORS.dark} />

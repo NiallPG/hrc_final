@@ -234,6 +234,14 @@ export const AuthProvider = ({ children }) => {
     await checkAuthStatus();
   };
 
+  const updateUser = async (updates) => {
+    if (user) {
+      const updatedUser = { ...user, ...updates };
+      setUser(updatedUser);
+      await saveUser(updatedUser);
+    }
+  };
+
   const value = {
     user,
     isLoading,
@@ -245,6 +253,7 @@ export const AuthProvider = ({ children }) => {
     resetPassword,
     changePassword,
     refreshAuthStatus,
+    updateUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -33,6 +33,7 @@ export default function TabsLayout() {
         name="dashboard"
         options={{
           title: 'Home',
+          tabBarAccessibilityLabel: 'Home tab',
           tabBarIcon: ({ color }) => (
             <HomeIcon color={color} size={24} />
           ),
@@ -42,6 +43,7 @@ export default function TabsLayout() {
         name="scenarios"
         options={{
           title: 'Practice',
+          tabBarAccessibilityLabel: 'Practice tab',
           tabBarIcon: ({ color }) => (
             <MessageIcon color={color} size={24} />
           ),
@@ -51,6 +53,7 @@ export default function TabsLayout() {
         name="conversations"
         options={{
           title: 'History',
+          tabBarAccessibilityLabel: 'History tab',
           tabBarIcon: ({ color }) => (
             <HistoryIcon color={color} size={24} />
           ),
@@ -60,6 +63,7 @@ export default function TabsLayout() {
         name="reflect"
         options={{
           title: 'Insights',
+          tabBarAccessibilityLabel: 'Insights tab',
           tabBarIcon: ({ color }) => (
             <BulbIcon color={color} size={24} />
           ),
@@ -68,7 +72,8 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'Profile',
+          title: 'Settings',
+          tabBarAccessibilityLabel: 'Settings tab',
           tabBarIcon: ({ color }) => (
             <UserIcon color={color} size={24} />
           ),

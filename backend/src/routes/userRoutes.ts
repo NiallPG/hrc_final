@@ -8,6 +8,8 @@ import {
   updateOnboarding,
   completeOnboarding,
   skipOnboarding,
+  getPersonalitySummary,
+  refreshPersonalitySummary,
 } from "../controllers/userController";
 import { protect } from "../middleware/auth";
 
@@ -29,5 +31,9 @@ router.get("/onboarding", getOnboarding);
 router.patch("/onboarding", updateOnboarding);
 router.post("/onboarding/complete", completeOnboarding);
 router.post("/onboarding/skip", skipOnboarding);
+
+// Personality summary
+router.get("/personality-summary", getPersonalitySummary);
+router.post("/personality-summary/refresh", refreshPersonalitySummary);
 
 export default router;

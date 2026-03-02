@@ -1,5 +1,19 @@
 import { Request, Response } from "express";
+import OpenAI from "openai";
 import User from "../models/User";
+import Conversation from "../models/Conversation";
+
+let openai: OpenAI | null = null;
+const getOpenAIClient = (): OpenAI => {
+  if (!openai) {
+    const apiKey = process.env.OPENAI_API_KEY;
+    if (!apiKey) {
+      throw new Error("OPENAI_API_KEY is not set in environment variables.");
+    }
+    openai = new OpenAI({ apiKey });
+  }
+  return openai;
+};
 
 // ========================
 // PROFILE ENDPOINTS
@@ -21,6 +35,12 @@ export const getProfile = async (
         name: user.name,
         email: user.email,
         profile: user.profile,
+        onboarding: {
+          primaryGoal: user.onboarding?.primaryGoal,
+          communicationGoals: user.onboarding?.communicationGoals,
+          challengingSituations: user.onboarding?.challengingSituations,
+          comfortLevel: user.onboarding?.comfortLevel,
+        },
       },
     });
   } catch (error: any) {
@@ -56,6 +76,19 @@ export const updateProfile = async (
       }
     }
 
+    // Onboarding personalization fields that can also be updated via profile
+    const personalizationFields = [
+      "primaryGoal",
+      "communicationGoals",
+      "challengingSituations",
+      "comfortLevel",
+    ];
+    for (const field of personalizationFields) {
+      if (req.body[field] !== undefined) {
+        updates[`onboarding.${field}`] = req.body[field];
+      }
+    }
+
     if (Object.keys(updates).length === 0) {
       res.status(400).json({
         success: false,
@@ -82,6 +115,12 @@ export const updateProfile = async (
         name: user.name,
         email: user.email,
         profile: user.profile,
+        onboarding: {
+          primaryGoal: user.onboarding?.primaryGoal,
+          communicationGoals: user.onboarding?.communicationGoals,
+          challengingSituations: user.onboarding?.challengingSituations,
+          comfortLevel: user.onboarding?.comfortLevel,
+        },
       },
     });
   } catch (error: any) {
@@ -137,6 +176,8 @@ export const updateSettings = async (
       "weeklyDigest",
       "theme",
       "analyticsEnabled",
+      "fontSize",
+      "highContrast",
     ];
 
     const updates: Record<string, any> = {};
@@ -344,6 +385,139 @@ export const skipOnboarding = async (
     res.status(500).json({
       success: false,
       message: "Error skipping onboarding",
+      error: error.message,
+    });
+  }
+};
+
+// ========================
+// PERSONALITY SUMMARY
+// ========================
+
+const SUMMARY_CACHE_DAYS = 7;
+
+async function buildPersonalitySummary(user: any): Promise<string> {
+  const conversationCount = await Conversation.countDocuments({
+    userId: user._id,
+  });
+  const recentConversations = await Conversation.find({ userId: user._id })
+    .sort({ createdAt: -1 })
+    .limit(5)
+    .select("context rating status")
+    .lean();
+
+  const onboarding = user.onboarding || {};
+  const profile = user.profile || {};
+
+  const prompt = `You are a communication coach. Based on the following user data, generate a concise 2-3 sentence personality and communication style summary. Be encouraging and insightful.
+
+User profile:
+- Name: ${user.name}
+- Display name: ${profile.displayName || "not set"}
+- Bio: ${profile.bio || "not provided"}
+
+Onboarding data:
+- Profession: ${onboarding.profession || "not specified"}
+- Role: ${onboarding.role || "not specified"}
+- Industry: ${onboarding.industry || "not specified"}
+- Years of experience: ${onboarding.yearsExperience ?? "not specified"}
+- Primary goal: ${onboarding.primaryGoal || "not specified"}
+- Communication goals: ${(onboarding.communicationGoals || []).join(", ") || "none"}
+- Challenging situations: ${(onboarding.challengingSituations || []).join(", ") || "none"}
+- Comfort level (1-5): ${onboarding.comfortLevel ?? "not set"}
+- Prior experience: ${onboarding.priorExperience || "not specified"}
+
+Activity:
+- Total conversations: ${conversationCount}
+- Recent conversations: ${recentConversations.map((c: any) => `${c.context?.reason || "general"} (rating: ${c.rating ?? "unrated"})`).join("; ") || "none yet"}
+
+Return ONLY the summary text, no JSON, no markdown, no labels.`;
+
+  const completion = await getOpenAIClient().chat.completions.create({
+    model: "gpt-4o-mini",
+    messages: [{ role: "user", content: prompt }],
+    temperature: 0.7,
+    max_tokens: 300,
+  });
+
+  return completion.choices[0].message.content?.trim() || "Unable to generate summary.";
+}
+
+// @desc    Get AI-generated personality summary (cached for 7 days)
+// @route   GET /api/user/personality-summary
+// @access  Private
+export const getPersonalitySummary = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      res.status(404).json({ success: false, message: "User not found" });
+      return;
+    }
+
+    const cacheExpired =
+      !user.personalitySummary ||
+      !user.personalitySummaryGeneratedAt ||
+      Date.now() - user.personalitySummaryGeneratedAt.getTime() >
+        SUMMARY_CACHE_DAYS * 24 * 60 * 60 * 1000;
+
+    if (cacheExpired) {
+      const summary = await buildPersonalitySummary(user);
+      user.personalitySummary = summary;
+      user.personalitySummaryGeneratedAt = new Date();
+      await user.save();
+    }
+
+    res.status(200).json({
+      success: true,
+      data: {
+        summary: user.personalitySummary,
+        generatedAt: user.personalitySummaryGeneratedAt,
+      },
+    });
+  } catch (error: any) {
+    console.error("Get personality summary error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Error generating personality summary",
+      error: error.message,
+    });
+  }
+};
+
+// @desc    Force-refresh personality summary
+// @route   POST /api/user/personality-summary/refresh
+// @access  Private
+export const refreshPersonalitySummary = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      res.status(404).json({ success: false, message: "User not found" });
+      return;
+    }
+
+    const summary = await buildPersonalitySummary(user);
+    user.personalitySummary = summary;
+    user.personalitySummaryGeneratedAt = new Date();
+    await user.save();
+
+    res.status(200).json({
+      success: true,
+      data: {
+        summary: user.personalitySummary,
+        generatedAt: user.personalitySummaryGeneratedAt,
+      },
+    });
+  } catch (error: any) {
+    console.error("Refresh personality summary error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Error refreshing personality summary",
       error: error.message,
     });
   }

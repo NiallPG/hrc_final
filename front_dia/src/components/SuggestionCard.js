@@ -47,6 +47,9 @@ const SuggestionCard = ({ suggestion, onPress, disabled }) => {
       onPress={onPress}
       disabled={disabled}
       activeOpacity={0.85}
+      accessibilityLabel={`Suggestion${tone ? ` (${tone})` : ''}: ${text}`}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
     >
       {/* Colored top accent */}
       <View style={[styles.accentStrip, { backgroundColor: toneColor }]} />

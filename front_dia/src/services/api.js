@@ -175,6 +175,54 @@ export const conversationAPI = {
   },
 };
 
+// User API methods (profile, settings, personality)
+export const userAPI = {
+  getProfile: async () => {
+    return apiClient.get(API_ENDPOINTS.USER.PROFILE);
+  },
+
+  updateProfile: async (data) => {
+    return apiClient.patch(API_ENDPOINTS.USER.PROFILE, data);
+  },
+
+  getSettings: async () => {
+    return apiClient.get(API_ENDPOINTS.USER.SETTINGS);
+  },
+
+  updateSettings: async (data) => {
+    return apiClient.patch(API_ENDPOINTS.USER.SETTINGS, data);
+  },
+
+  getPersonalitySummary: async () => {
+    return apiClient.get(API_ENDPOINTS.USER.PERSONALITY_SUMMARY);
+  },
+
+  refreshPersonalitySummary: async () => {
+    return apiClient.post(API_ENDPOINTS.USER.PERSONALITY_SUMMARY_REFRESH);
+  },
+};
+
+// Notification API methods
+export const notificationAPI = {
+  getAll: async (page = 1, limit = 20) => {
+    return apiClient.get(API_ENDPOINTS.NOTIFICATIONS.BASE, {
+      params: { page, limit },
+    });
+  },
+
+  getUnreadCount: async () => {
+    return apiClient.get(API_ENDPOINTS.NOTIFICATIONS.UNREAD_COUNT);
+  },
+
+  markAsRead: async (id) => {
+    return apiClient.patch(API_ENDPOINTS.NOTIFICATIONS.MARK_READ(id));
+  },
+
+  markAllAsRead: async () => {
+    return apiClient.patch(API_ENDPOINTS.NOTIFICATIONS.READ_ALL);
+  },
+};
+
 // Metrics API methods
 export const metricsAPI = {
   getOverview: async () => {
