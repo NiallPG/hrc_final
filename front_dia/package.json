@@ -10,7 +10,9 @@
     "lint": "expo lint",
     "test:security": "jest --verbose --no-cache --testPathPatterns=security",
     "test:conversation": "jest --verbose --no-cache --testPathPatterns=conversation",
-    "test": "jest --verbose --no-cache"
+    "test": "jest --verbose --no-cache",
+    "test:contract": "jest --verbose --no-cache --testPathPattern=api-contract",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@expo/metro-runtime": "~6.1.2",
@@ -45,6 +47,7 @@
   },
   "devDependencies": {
     "@jest/globals": "^30.2.0",
+    "@playwright/test": "^1.58.2",
     "@types/react": "~19.1.0",
     "eslint": "^9.25.0",
     "eslint-config-expo": "~10.0.0",
