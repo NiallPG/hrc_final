@@ -5,13 +5,17 @@ import { SignupScreen } from '../screens';
 
 export default function Signup() {
   const router = useRouter();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, onboardingComplete } = useAuth();
 
   useEffect(() => {
     if (isAuthenticated) {
-      router.replace('/home');
+      if (!onboardingComplete) {
+        router.replace('/onboarding');
+      } else {
+        router.replace('/home');
+      }
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, onboardingComplete]);
 
   return <SignupScreen />;
 }

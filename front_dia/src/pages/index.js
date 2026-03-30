@@ -7,18 +7,21 @@ import { Logo } from '../components';
 
 export default function Index() {
   const router = useRouter();
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, onboardingComplete } = useAuth();
 
   useEffect(() => {
     if (!isLoading) {
-      // Redirect based on authentication status
       if (isAuthenticated) {
-        router.replace('/home');
+        if (!onboardingComplete) {
+          router.replace('/onboarding');
+        } else {
+          router.replace('/home');
+        }
       } else {
         router.replace('/login');
       }
     }
-  }, [isAuthenticated, isLoading]);
+  }, [isAuthenticated, isLoading, onboardingComplete]);
 
   // Show loading screen while checking auth status
   return (

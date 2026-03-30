@@ -5,13 +5,17 @@ import { LoginScreen } from '../screens';
 
 export default function Login() {
   const router = useRouter();
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, onboardingComplete } = useAuth();
 
   useEffect(() => {
     if (isAuthenticated) {
-      router.replace('/home');
+      if (!onboardingComplete) {
+        router.replace('/onboarding');
+      } else {
+        router.replace('/home');
+      }
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, onboardingComplete]);
 
   return <LoginScreen />;
 }

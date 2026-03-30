@@ -200,6 +200,22 @@ export const userAPI = {
   refreshPersonalitySummary: async () => {
     return apiClient.post(API_ENDPOINTS.USER.PERSONALITY_SUMMARY_REFRESH);
   },
+
+  getOnboarding: async () => {
+    return apiClient.get(API_ENDPOINTS.USER.ONBOARDING);
+  },
+
+  updateOnboarding: async (data) => {
+    return apiClient.patch(API_ENDPOINTS.USER.ONBOARDING, data);
+  },
+
+  completeOnboarding: async () => {
+    return apiClient.post(API_ENDPOINTS.USER.ONBOARDING_COMPLETE);
+  },
+
+  skipOnboarding: async () => {
+    return apiClient.post(API_ENDPOINTS.USER.ONBOARDING_SKIP);
+  },
 };
 
 // Notification API methods

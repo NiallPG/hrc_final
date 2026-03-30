@@ -1,5 +1,5 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
-import { authAPI } from '../services';
+import { authAPI, userAPI } from '../services';
 import { saveToken, getToken, saveUser, getUser, clearAuthData } from '../services';
 
 const AuthContext = createContext({});
@@ -16,6 +16,7 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [onboardingComplete, setOnboardingComplete] = useState(true);
 
   // Check if user is already logged in on app start
   useEffect(() => {
@@ -57,6 +58,16 @@ export const AuthProvider = ({ children }) => {
             console.log('Token valid, user authenticated');
             setUser(response.data.user);
             setIsAuthenticated(true);
+            // Check onboarding status
+            try {
+              const onboardingRes = await userAPI.getOnboarding();
+              const isComplete = onboardingRes?.data?.isComplete ?? true;
+              setOnboardingComplete(isComplete);
+              console.log('Onboarding complete:', isComplete);
+            } catch (e) {
+              console.log('Could not fetch onboarding status, assuming complete');
+              setOnboardingComplete(true);
+            }
           } else {
             console.log('Token invalid, clearing auth data');
             // Token invalid, clear auth data
@@ -137,7 +148,8 @@ export const AuthProvider = ({ children }) => {
         // Update state
         setUser(user);
         setIsAuthenticated(true);
-        
+        setOnboardingComplete(false);
+
         console.log('=== SIGNUP COMPLETED ===');
         return { success: true, message: response.message };
       } else {
@@ -242,10 +254,15 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const markOnboardingComplete = () => {
+    setOnboardingComplete(true);
+  };
+
   const value = {
     user,
     isLoading,
     isAuthenticated,
+    onboardingComplete,
     login,
     signup,
     logout,
@@ -254,6 +271,7 @@ export const AuthProvider = ({ children }) => {
     changePassword,
     refreshAuthStatus,
     updateUser,
+    markOnboardingComplete,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

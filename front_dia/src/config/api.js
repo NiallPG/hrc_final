@@ -11,7 +11,7 @@ const API_CONFIG = {
   // - For web/emulator: 'http://localhost:4000'
   // - For physical device: 'http://YOUR_COMPUTER_IP:4000' (run: node scripts/get-ip.js to find it)
   // - For Android emulator: 'http://10.0.2.2:4000'
-  BASE_URL: "http://10.21.176.123:4000",
+  BASE_URL: "http://10.183.25.195:4000",
   API_VERSION: "/api",
   TIMEOUT: 60000, // 60 seconds - increased for GPT response generation
 };
@@ -37,6 +37,21 @@ export const API_ENDPOINTS = {
     RATING: (id) => `/conversations/${id}/rating`,
     ANALYZE: (id) => `/conversations/${id}/analyze`,
     COMPARE: "/conversations/compare",
+  },
+  USER: {
+    PROFILE: "/user/profile",
+    SETTINGS: "/user/settings",
+    PERSONALITY_SUMMARY: "/user/personality-summary",
+    PERSONALITY_SUMMARY_REFRESH: "/user/personality-summary/refresh",
+    ONBOARDING: "/user/onboarding",
+    ONBOARDING_COMPLETE: "/user/onboarding/complete",
+    ONBOARDING_SKIP: "/user/onboarding/skip",
+  },
+  NOTIFICATIONS: {
+    BASE: "/notifications",
+    UNREAD_COUNT: "/notifications/unread-count",
+    MARK_READ: (id) => `/notifications/${id}/read`,
+    READ_ALL: "/notifications/read-all",
   },
   METRICS: {
     OVERVIEW: "/metrics/overview",
