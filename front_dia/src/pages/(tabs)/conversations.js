@@ -160,7 +160,10 @@ export default function ConversationsScreen() {
             style={[styles.filterTab, filter === 'all' && styles.filterTabActive]}
             onPress={() => setFilter('all')}
           >
-            <Text style={[styles.filterText, filter === 'all' && styles.filterTextActive]}>
+            <Text
+              style={[styles.filterText, filter === 'all' && styles.filterTextActive]}
+              numberOfLines={1}
+            >
               All ({conversations.length})
             </Text>
           </TouchableOpacity>
@@ -168,16 +171,22 @@ export default function ConversationsScreen() {
             style={[styles.filterTab, filter === 'active' && styles.filterTabActive]}
             onPress={() => setFilter('active')}
           >
-            <Text style={[styles.filterText, filter === 'active' && styles.filterTextActive]}>
-              In Progress ({conversations.filter(c => c.status === 'active').length})
+            <Text
+              style={[styles.filterText, filter === 'active' && styles.filterTextActive]}
+              numberOfLines={1}
+            >
+              Active ({conversations.filter(c => c.status === 'active').length})
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.filterTab, filter === 'completed' && styles.filterTabActive]}
             onPress={() => setFilter('completed')}
           >
-            <Text style={[styles.filterText, filter === 'completed' && styles.filterTextActive]}>
-              Completed ({conversations.filter(c => c.status === 'completed').length})
+            <Text
+              style={[styles.filterText, filter === 'completed' && styles.filterTextActive]}
+              numberOfLines={1}
+            >
+              Done ({conversations.filter(c => c.status === 'completed').length})
             </Text>
           </TouchableOpacity>
         </View>

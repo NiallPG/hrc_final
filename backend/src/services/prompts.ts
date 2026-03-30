@@ -70,7 +70,7 @@ export function buildRAGContextBlock(ragContext: CoachingContext | null | undefi
     );
   }
 
-  return `\n\n${parts.join("\n\n")}\n\nInstructions: Reference the strategies above when giving coaching. Cite specific frameworks (e.g., BATNA, SBI, DESC) when relevant.`;
+  return `\n\n${parts.join("\n\n")}\n\nCRITICAL: You MUST use the strategies above. In your feedback and improved suggestions, cite at least one strategy by name (e.g. "using the SBI model," "the DESC method," "BATNA"). Do not give generic advice when these strategies have been provided—apply their specific steps or phrasing.`;
 }
 
 /**
@@ -216,6 +216,7 @@ export function getUserSuggestionsPrompt(
 
 Context:
 ${contextString}
+${ragContext?.strategies?.length ? "\nWhen suggesting what to say next, you MAY weave in phrasing or structure from the RELEVANT COMMUNICATION STRATEGIES below (e.g. SBI, DESC, BATNA) so the user can practice those frameworks in the conversation. Keep suggestions natural and conversational, but grounded in those strategies when they fit." : ""}
 
 ${
   historyString
@@ -400,6 +401,7 @@ ${contextString}
 ${historyString ? `Conversation so far:\n${historyString}\n` : ""}
 
 They want to say: "${customMessage}"
+${ragContext?.strategies?.length ? "\n\nIMPORTANT: Relevant communication strategies from our library are provided below. Your feedback and improved suggestions MUST reference and apply them by name (e.g. SBI model, DESC method, BATNA, de-escalation techniques). Give concrete, strategy-based advice, not generic tips." : ""}
 
 Analyze their message through the STORYTELLING FLOW PROCESS and PEAK FRAMEWORK:
 

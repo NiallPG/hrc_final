@@ -457,7 +457,9 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
   },
   statCard: {
-    width: '48%',
+    flexBasis: '48%',
+    flexGrow: 1,
+    maxWidth: '49%',
     backgroundColor: COLORS.white,
     borderRadius: BORDER_RADIUS.md,
     padding: SPACING.md,

@@ -290,8 +290,10 @@ function MessagesTrend({ data, height = 100 }) {
 
   const displayData = data.slice(-15); // Show last 15 conversations
   const maxMessages = Math.max(...displayData.map((d) => d.messageCount), 1);
-  const chartWidth = SCREEN_WIDTH - CHART_PADDING - 20;
-  const pointSpacing = displayData.length > 1 ? chartWidth / (displayData.length - 1) : chartWidth;
+  const POINT_RADIUS = 4;
+  // Account for point radius on both sides to prevent overflow
+  const chartWidth = SCREEN_WIDTH - CHART_PADDING - 40 - SPACING.sm - (POINT_RADIUS * 2);
+  const pointSpacing = displayData.length > 1 ? chartWidth / (displayData.length - 1) : 0;
 
   return (
     <View style={trendStyles.container}>
@@ -308,7 +310,8 @@ function MessagesTrend({ data, height = 100 }) {
         ))}
         {/* Data points */}
         {displayData.map((item, index) => {
-          const x = displayData.length === 1 ? chartWidth / 2 : index * pointSpacing;
+          // Add POINT_RADIUS offset so points don't extend beyond container edges
+          const x = displayData.length === 1 ? (chartWidth / 2) + POINT_RADIUS : (index * pointSpacing) + POINT_RADIUS;
           const y = (item.messageCount / maxMessages) * (height - 30) + 10;
           return (
             <View
@@ -316,8 +319,8 @@ function MessagesTrend({ data, height = 100 }) {
               style={[
                 trendStyles.point,
                 {
-                  left: x - 4,
-                  bottom: y - 4,
+                  left: x - POINT_RADIUS,
+                  bottom: y - POINT_RADIUS,
                   backgroundColor:
                     item.status === 'completed' ? '#22C55E' : COLORS.primary,
                 },
@@ -352,6 +355,7 @@ const trendStyles = StyleSheet.create({
     position: 'relative',
     marginLeft: 40,
     marginRight: SPACING.sm,
+    overflow: 'hidden',
   },
   gridLine: {
     position: 'absolute',
@@ -402,8 +406,10 @@ const trendStyles = StyleSheet.create({
 function RatingTrend({ data, height = 90 }) {
   if (!data || data.length === 0) return null;
 
-  const chartWidth = SCREEN_WIDTH - CHART_PADDING - 20;
-  const pointSpacing = data.length > 1 ? chartWidth / (data.length - 1) : chartWidth;
+  const POINT_RADIUS = 5;
+  // Account for point radius on both sides to prevent overflow
+  const chartWidth = SCREEN_WIDTH - CHART_PADDING - 24 - SPACING.sm - (POINT_RADIUS * 2);
+  const pointSpacing = data.length > 1 ? chartWidth / (data.length - 1) : 0;
 
   return (
     <View style={ratingTrendStyles.container}>
@@ -422,7 +428,8 @@ function RatingTrend({ data, height = 90 }) {
         ))}
         {/* Data points */}
         {data.map((item, index) => {
-          const x = data.length === 1 ? chartWidth / 2 : index * pointSpacing;
+          // Add POINT_RADIUS offset so points don't extend beyond container edges
+          const x = data.length === 1 ? (chartWidth / 2) + POINT_RADIUS : (index * pointSpacing) + POINT_RADIUS;
           const y = ((item.rating - 1) / 4) * (height - 20) + 5;
           return (
             <View
@@ -430,8 +437,8 @@ function RatingTrend({ data, height = 90 }) {
               style={[
                 ratingTrendStyles.point,
                 {
-                  left: x - 5 + 24,
-                  bottom: y - 5,
+                  left: x - POINT_RADIUS + 24,
+                  bottom: y - POINT_RADIUS,
                   backgroundColor: getRatingColor(item.rating),
                 },
               ]}
@@ -455,6 +462,7 @@ const ratingTrendStyles = StyleSheet.create({
     position: 'relative',
     marginLeft: 24,
     marginRight: SPACING.sm,
+    overflow: 'hidden',
   },
   gridLine: {
     position: 'absolute',

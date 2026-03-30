@@ -37,12 +37,12 @@ apiClient.interceptors.response.use(
       // Server responded with error
       const errorMessage = error.response.data?.message || 'An error occurred';
       
-      // Log 401 errors specifically
+      // 401 is often expected (expired/invalid session); warn avoids RN LogBox redbox
       if (error.response.status === 401) {
-        console.error('🔒 Authentication Error (401):', {
+        console.warn('🔒 Authentication (401):', {
           url: error.config?.url,
           message: errorMessage,
-          hasAuthHeader: !!error.config?.headers?.Authorization
+          hasAuthHeader: !!error.config?.headers?.Authorization,
         });
       }
       

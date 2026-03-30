@@ -24,15 +24,6 @@ export default function ScenariosScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Debug: Log auth status
-  useEffect(() => {
-    console.log('📋 Scenarios Screen - Auth Status:', {
-      isAuthenticated,
-      hasUser: !!user,
-      userEmail: user?.email
-    });
-  }, [isAuthenticated, user]);
-
   // Predefined scenario templates
   const templates = [
     {
@@ -112,14 +103,13 @@ export default function ScenariosScreen() {
 
   const handleCreateScenario = async (data) => {
     try {
-      console.log('🔄 Creating scenario...', { isAuthenticated, hasUser: !!user });
       const response = await conversationAPI.create(data);
       if (response.success) {
         // Navigate to the conversation screen
         router.push(`/conversation/${response.data._id}`);
       }
     } catch (error) {
-      console.error('❌ Failed to create scenario:', error);
+      console.error('Failed to create scenario:', error);
 
       // Provide specific error message for 401
       if (error.status === 401) {
