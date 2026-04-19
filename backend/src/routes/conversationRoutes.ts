@@ -16,6 +16,10 @@ import {
   compareConversations,
 } from "../controllers/conversationController";
 import { protect } from "../middleware/auth";
+import {
+  conversationRespondLimiter,
+  conversationAnalyzeLimiter,
+} from "../middleware/rateLimit";
 
 const router = Router();
 
@@ -41,7 +45,7 @@ router.get("/:id", getConversationById);
 router.post("/:id/start", startConversation);
 
 // Submit user's response and get AI reply
-router.post("/:id/respond", submitUserResponse);
+router.post("/:id/respond", conversationRespondLimiter, submitUserResponse);
 
 // Get feedback on a custom message
 router.post("/:id/feedback", getCustomMessageFeedback);
@@ -59,7 +63,7 @@ router.patch("/:id/notes", addConversationNotes);
 router.patch("/:id/rating", addConversationRating);
 
 // Analyze a complete conversation and get structured feedback
-router.post("/:id/analyze", analyzeConversation);
+router.post("/:id/analyze", conversationAnalyzeLimiter, analyzeConversation);
 
 // Delete a conversation
 router.delete("/:id", deleteConversation);

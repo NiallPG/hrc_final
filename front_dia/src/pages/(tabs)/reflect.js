@@ -440,9 +440,9 @@ export default function ReflectScreen() {
           {conversations.length === 0 ? (
             <View style={styles.emptyState}>
               <Ionicons name="chatbubbles-outline" size={64} color={COLORS.text.light} />
-              <Text style={styles.emptyTitle}>No Completed Conversations</Text>
+              <Text style={styles.emptyTitle}>Nothing to reflect on yet</Text>
               <Text style={styles.emptyText}>
-                Complete a practice conversation to see insights and reflections here.
+                Complete a conversation to start reflecting. Your insights and comparisons will appear here.
               </Text>
             </View>
           ) : (
@@ -530,7 +530,7 @@ export default function ReflectScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: COLORS.background,
   },
   scrollView: {
     flex: 1,
@@ -543,7 +543,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#f8f9fa',
+    backgroundColor: COLORS.background,
   },
   loadingText: {
     marginTop: SPACING.md,

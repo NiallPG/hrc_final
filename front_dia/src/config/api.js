@@ -43,6 +43,8 @@ export const API_ENDPOINTS = {
     SETTINGS: "/user/settings",
     PERSONALITY_SUMMARY: "/user/personality-summary",
     PERSONALITY_SUMMARY_REFRESH: "/user/personality-summary/refresh",
+    PERSONALITY_PROFILE: "/user/personality-profile",
+    PERSONALITY_PROFILE_REFRESH: "/user/personality-profile/refresh",
     ONBOARDING: "/user/onboarding",
     ONBOARDING_COMPLETE: "/user/onboarding/complete",
     ONBOARDING_SKIP: "/user/onboarding/skip",

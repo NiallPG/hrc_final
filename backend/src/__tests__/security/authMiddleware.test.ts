@@ -99,7 +99,7 @@ describe("JWT signature manipulation", () => {
 
   it("valid signature but id points to non-existent user → 401", async () => {
     const fakeId = new mongoose.Types.ObjectId().toString();
-    const secret = process.env.JWT_SECRET || "your-secret-key-change-in-production";
+    const secret = process.env.JWT_SECRET as string;
     const token = jwt.sign({ id: fakeId }, secret, { expiresIn: "1d" });
 
     const res = await request(app)
@@ -118,7 +118,7 @@ describe("JWT expiry", () => {
       return u;
     });
 
-    const secret = process.env.JWT_SECRET || "your-secret-key-change-in-production";
+    const secret = process.env.JWT_SECRET as string;
     const expiredToken = jwt.sign({ id: userId }, secret, { expiresIn: "1ms" });
 
     await new Promise((r) => setTimeout(r, 10));
@@ -181,7 +181,7 @@ describe("Input edge cases", () => {
     const convRes = await request(app)
       .post("/api/conversations")
       .set("Authorization", `Bearer ${token}`)
-      .send({ title: "Test", context: { place: "Office" } })
+      .send({ title: "Test", context: { place: "Office", reason: "Test rating flow" } })
       .expect(201);
 
     const convId = convRes.body.data._id;

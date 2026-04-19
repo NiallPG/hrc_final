@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { userAPI } from '../../services/api';
 import NotificationBell from '../../components/NotificationBell';
+import PersonalityProfileCard from '../../components/PersonalityProfileCard';
 import { COLORS, SPACING, FONTS, BORDER_RADIUS } from '../../config';
 
 const AI_STYLE_OPTIONS = [
@@ -37,6 +38,10 @@ export default function ProfileScreen() {
   const [personalitySummary, setPersonalitySummary] = useState(null);
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [summaryRefreshing, setSummaryRefreshing] = useState(false);
+  const [personalityProfile, setPersonalityProfile] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [profileError, setProfileError] = useState(null);
+  const [profileRefreshing, setProfileRefreshing] = useState(false);
 
   // Settings state
   const [settings, setSettings] = useState({
@@ -60,7 +65,7 @@ export default function ProfileScreen() {
   }, []);
 
   const loadData = useCallback(async () => {
-    await Promise.all([loadSettings(), loadPersonalitySummary()]);
+    await Promise.all([loadSettings(), loadPersonalitySummary(), loadPersonalityProfile()]);
   }, []);
 
   const loadSettings = async () => {
@@ -100,6 +105,39 @@ export default function ProfileScreen() {
       Alert.alert('Error', 'Failed to refresh personality summary.');
     } finally {
       setSummaryRefreshing(false);
+    }
+  };
+
+  const loadPersonalityProfile = async () => {
+    setProfileError(null);
+    try {
+      const response = await userAPI.getPersonalityProfile();
+      if (response.success) {
+        setPersonalityProfile(response.profile || null);
+      } else {
+        setProfileError('Unable to load profile');
+      }
+    } catch (error) {
+      setProfileError(error?.message || 'Unable to load profile');
+    } finally {
+      setProfileLoading(false);
+    }
+  };
+
+  const handleRefreshProfile = async () => {
+    setProfileRefreshing(true);
+    setProfileError(null);
+    try {
+      const response = await userAPI.refreshPersonalityProfile();
+      if (response.success) {
+        setPersonalityProfile(response.profile || null);
+      } else {
+        setProfileError('Unable to refresh profile');
+      }
+    } catch (error) {
+      setProfileError(error?.message || 'Unable to refresh profile');
+    } finally {
+      setProfileRefreshing(false);
     }
   };
 
@@ -151,36 +189,40 @@ export default function ProfileScreen() {
           <NotificationBell />
         </View>
 
-        {/* Personality Summary */}
-        <View style={styles.summaryCard}>
-          <View style={styles.summaryHeader}>
-            <View style={styles.summaryIconRow}>
-              <Ionicons name="sparkles" size={20} color={COLORS.primary} />
-              <Text style={styles.summaryTitle}>Your Communication Style</Text>
+        {/* Personality Profile */}
+        <PersonalityProfileCard
+          profile={personalityProfile}
+          loading={profileLoading}
+          refreshing={profileRefreshing}
+          error={profileError}
+          onRefresh={handleRefreshProfile}
+        />
+
+        {/* Narrative Summary */}
+        {(summaryLoading || personalitySummary?.summary) && (
+          <View style={styles.narrativeCard}>
+            <View style={styles.narrativeHeader}>
+              <Text style={styles.narrativeTitle}>In your own words</Text>
+              <TouchableOpacity
+                onPress={handleRefreshSummary}
+                disabled={summaryRefreshing}
+                accessibilityLabel="Refresh narrative summary"
+                accessibilityRole="button"
+              >
+                {summaryRefreshing ? (
+                  <ActivityIndicator size="small" color={COLORS.primary} />
+                ) : (
+                  <Ionicons name="refresh" size={18} color={COLORS.primary} />
+                )}
+              </TouchableOpacity>
             </View>
-            <TouchableOpacity
-              onPress={handleRefreshSummary}
-              disabled={summaryRefreshing}
-              accessibilityLabel="Refresh personality summary"
-              accessibilityRole="button"
-            >
-              {summaryRefreshing ? (
-                <ActivityIndicator size="small" color={COLORS.primary} />
-              ) : (
-                <Ionicons name="refresh" size={20} color={COLORS.primary} />
-              )}
-            </TouchableOpacity>
+            {summaryLoading ? (
+              <ActivityIndicator style={{ marginVertical: SPACING.sm }} color={COLORS.primary} />
+            ) : (
+              <Text style={styles.narrativeText}>{personalitySummary.summary}</Text>
+            )}
           </View>
-          {summaryLoading ? (
-            <ActivityIndicator style={{ marginVertical: SPACING.md }} color={COLORS.primary} />
-          ) : personalitySummary?.summary ? (
-            <Text style={styles.summaryText}>{personalitySummary.summary}</Text>
-          ) : (
-            <Text style={styles.summaryPlaceholder}>
-              Complete your profile and a few conversations to generate your personality summary.
-            </Text>
-          )}
-        </View>
+        )}
 
         {/* Profile Information */}
         <View style={styles.section}>
@@ -419,41 +461,32 @@ const styles = StyleSheet.create({
     color: COLORS.text.secondary,
   },
 
-  // Personality Summary
-  summaryCard: {
-    backgroundColor: '#fef2f2',
+  // Narrative Summary
+  narrativeCard: {
+    backgroundColor: COLORS.card,
     borderRadius: BORDER_RADIUS.lg,
-    padding: SPACING.lg,
+    padding: SPACING.md,
     marginBottom: SPACING.xl,
     borderWidth: 1,
-    borderColor: '#fecaca',
+    borderColor: COLORS.border,
   },
-  summaryHeader: {
+  narrativeHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: SPACING.sm,
   },
-  summaryIconRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-  },
-  summaryTitle: {
-    fontSize: FONTS.sizes.md,
+  narrativeTitle: {
+    fontSize: FONTS.sizes.xs,
     fontWeight: '700',
-    color: COLORS.text.primary,
+    color: COLORS.text.secondary,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
-  summaryText: {
+  narrativeText: {
     fontSize: FONTS.sizes.sm,
     color: COLORS.text.primary,
     lineHeight: 22,
-  },
-  summaryPlaceholder: {
-    fontSize: FONTS.sizes.sm,
-    color: COLORS.text.secondary,
-    fontStyle: 'italic',
-    lineHeight: 20,
   },
 
   // Sections
@@ -480,7 +513,7 @@ const styles = StyleSheet.create({
 
   // Info Card
   infoCard: {
-    backgroundColor: '#f8f9fa',
+    backgroundColor: COLORS.background,
     padding: SPACING.lg,
     borderRadius: BORDER_RADIUS.lg,
   },
@@ -490,7 +523,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: SPACING.sm,
     borderBottomWidth: 1,
-    borderBottomColor: '#e9ecef',
+    borderBottomColor: COLORS.border,
   },
   infoLabel: {
     fontSize: FONTS.sizes.md,
@@ -514,7 +547,7 @@ const styles = StyleSheet.create({
   },
   segmentRow: {
     flexDirection: 'row',
-    backgroundColor: '#f8f9fa',
+    backgroundColor: COLORS.background,
     borderRadius: BORDER_RADIUS.md,
     padding: 3,
     gap: 3,
@@ -557,7 +590,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: SPACING.md,
     paddingHorizontal: SPACING.md,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: COLORS.background,
     marginBottom: SPACING.sm,
     borderRadius: BORDER_RADIUS.md,
   },
@@ -596,7 +629,7 @@ const styles = StyleSheet.create({
     paddingTop: SPACING.md,
     paddingBottom: SPACING.xxl,
     borderTopWidth: 1,
-    borderTopColor: '#e9ecef',
+    borderTopColor: COLORS.border,
   },
   appInfoText: {
     fontSize: FONTS.sizes.sm,

@@ -35,6 +35,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context';
 import { userAPI } from '../services';
 import { Logo } from '../components';
+import PersonalityProfileCard from '../components/PersonalityProfileCard';
 import { COLORS, SPACING, FONTS, BORDER_RADIUS, SHADOWS } from '../config';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -74,6 +75,16 @@ const COMFORT_LABELS = [
   'Neutral — Depends on the situation',
   'Comfortable — I handle most well',
   'Very comfortable — I seek them out',
+];
+
+const COMFORT_SHORT = ['Avoid', 'Uneasy', 'Neutral', 'Comfy', 'Seek'];
+
+const COMFORT_COLORS = [
+  { base: '#f8d7d7', active: '#d14a4a', text: '#7a1a1a' }, // soft red
+  { base: '#fae3cc', active: '#d98a3d', text: '#7a3a10' }, // orange
+  { base: '#eeeeee', active: '#888888', text: '#333333' }, // neutral
+  { base: '#d9ecd3', active: '#5ea04a', text: '#1f4d16' }, // light green
+  { base: '#c2e7bd', active: '#3a8a35', text: '#0f3b0c' }, // green
 ];
 
 const PRIOR_EXPERIENCE_OPTIONS = [
@@ -156,6 +167,9 @@ const Chip = ({ label, selected, onPress, delay = 0 }) => {
         style={[chipStyles.chip, selected && chipStyles.chipSelected]}
         onPress={handlePress}
         activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityState={{ selected: !!selected }}
+        accessibilityLabel={`${label}${selected ? ', selected' : ''}`}
       >
         <Text style={[chipStyles.chipText, selected && chipStyles.chipTextSelected]}>
           {label}
@@ -238,10 +252,21 @@ const WelcomeScreen = ({ onNext, onSkip }) => {
         </View>
 
         <Animated.View entering={FadeInUp.delay(1000).duration(400)} style={welcomeStyles.actions}>
-          <TouchableOpacity style={welcomeStyles.primaryBtn} onPress={onNext} activeOpacity={0.8}>
+          <TouchableOpacity
+            style={welcomeStyles.primaryBtn}
+            onPress={onNext}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Get started with onboarding"
+          >
             <Text style={welcomeStyles.primaryBtnText}>Get Started</Text>
           </TouchableOpacity>
-          <TouchableOpacity onPress={onSkip} style={welcomeStyles.skipBtn}>
+          <TouchableOpacity
+            onPress={onSkip}
+            style={welcomeStyles.skipBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Skip setup"
+          >
             <Text style={welcomeStyles.skipText}>Skip Setup</Text>
           </TouchableOpacity>
         </Animated.View>
@@ -276,7 +301,7 @@ const welcomeStyles = StyleSheet.create({
     borderRadius: BORDER_RADIUS.lg,
     padding: SPACING.md,
     borderWidth: 1,
-    borderColor: '#f0f0f0',
+    borderColor: COLORS.border,
     ...SHADOWS.small,
   },
   cardIcon: {
@@ -388,10 +413,21 @@ const ProfessionalScreen = ({ data, onChange, onNext, onBack, onSkip }) => {
         </Animated.View>
 
         <View style={formStyles.footer}>
-          <TouchableOpacity style={formStyles.primaryBtn} onPress={onNext} activeOpacity={0.8}>
+          <TouchableOpacity
+            style={formStyles.primaryBtn}
+            onPress={onNext}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Continue to next step"
+          >
             <Text style={formStyles.primaryBtnText}>Continue</Text>
           </TouchableOpacity>
-          <TouchableOpacity onPress={onSkip} style={formStyles.skipBtn}>
+          <TouchableOpacity
+            onPress={onSkip}
+            style={formStyles.skipBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Skip this step"
+          >
             <Text style={formStyles.skipText}>Skip</Text>
           </TouchableOpacity>
         </View>
@@ -481,7 +517,12 @@ const GoalsScreen = ({ data, onChange, onNext, onBack, onSkip }) => {
         <TouchableOpacity style={formStyles.primaryBtn} onPress={onNext} activeOpacity={0.8}>
           <Text style={formStyles.primaryBtnText}>Continue</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={onSkip} style={formStyles.skipBtn}>
+        <TouchableOpacity
+          onPress={onSkip}
+          style={formStyles.skipBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Skip this step"
+        >
           <Text style={formStyles.skipText}>Skip</Text>
         </TouchableOpacity>
       </View>
@@ -497,7 +538,7 @@ const goalStyles = StyleSheet.create({
     padding: SPACING.md,
     borderRadius: BORDER_RADIUS.lg,
     borderWidth: 1.5,
-    borderColor: '#e8e8e8',
+    borderColor: COLORS.border,
     backgroundColor: COLORS.white,
   },
   goalCardSelected: {
@@ -519,6 +560,8 @@ const goalStyles = StyleSheet.create({
 
 const SituationsScreen = ({ data, onChange, onNext, onBack, onSkip }) => {
   const [showDetails, setShowDetails] = useState(!!data.challengeDescription);
+
+  const hasSelection = (data.challengingSituations || []).length > 0;
 
   const handleToggleSituation = (situation) => {
     const current = data.challengingSituations || [];
@@ -577,10 +620,28 @@ const SituationsScreen = ({ data, onChange, onNext, onBack, onSkip }) => {
         )}
 
         <View style={formStyles.footer}>
-          <TouchableOpacity style={formStyles.primaryBtn} onPress={onNext} activeOpacity={0.8}>
+          <TouchableOpacity
+            style={[formStyles.primaryBtn, !hasSelection && formStyles.primaryBtnDisabled]}
+            onPress={onNext}
+            disabled={!hasSelection}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Continue to next step"
+            accessibilityState={{ disabled: !hasSelection }}
+          >
             <Text style={formStyles.primaryBtnText}>Continue</Text>
           </TouchableOpacity>
-          <TouchableOpacity onPress={onSkip} style={formStyles.skipBtn}>
+          {!hasSelection && (
+            <Text style={situationStyles.validationHint}>
+              Select at least one situation to continue
+            </Text>
+          )}
+          <TouchableOpacity
+            onPress={onSkip}
+            style={formStyles.skipBtn}
+            accessibilityRole="button"
+            accessibilityLabel="Skip this step"
+          >
             <Text style={formStyles.skipText}>Skip</Text>
           </TouchableOpacity>
         </View>
@@ -603,6 +664,12 @@ const situationStyles = StyleSheet.create({
     marginLeft: SPACING.xs,
   },
   textArea: { height: 90, paddingTop: SPACING.sm },
+  validationHint: {
+    textAlign: 'center',
+    fontSize: FONTS.sizes.xs,
+    color: COLORS.text.secondary,
+    marginTop: SPACING.sm,
+  },
 });
 
 // ─── Screen 5: Comfort & Experience ────────────────────────────────
@@ -619,41 +686,50 @@ const ComfortScreen = ({ data, onChange, onNext, onBack, onSkip }) => {
 
       <Animated.View entering={FadeInDown.delay(200).duration(400)}>
         <Text style={formStyles.label}>Comfort level</Text>
-        <View style={comfortStyles.scaleContainer}>
-          <View style={comfortStyles.scaleLine} />
-          <View style={comfortStyles.scaleLineFill}>
-            <View
-              style={[
-                comfortStyles.scaleLineFillInner,
-                { width: comfortLevel > 0 ? `${((comfortLevel - 1) / 4) * 100}%` : '0%' },
-              ]}
-            />
-          </View>
-          <View style={comfortStyles.dots}>
-            {[1, 2, 3, 4, 5].map((level) => {
-              const isSelected = comfortLevel >= level;
-              const isActive = comfortLevel === level;
-              return (
-                <TouchableOpacity
-                  key={level}
+        <View
+          style={comfortStyles.pillsRow}
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Comfort level with difficult workplace conversations, 1 through 5"
+        >
+          {[1, 2, 3, 4, 5].map((level) => {
+            const isActive = comfortLevel === level;
+            const palette = COMFORT_COLORS[level - 1];
+            return (
+              <TouchableOpacity
+                key={level}
+                style={[
+                  comfortStyles.pill,
+                  {
+                    backgroundColor: isActive ? palette.active : palette.base,
+                    borderColor: isActive ? palette.active : 'transparent',
+                  },
+                  isActive && SHADOWS.small,
+                ]}
+                onPress={() => onChange({ comfortLevel: level })}
+                activeOpacity={0.7}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: isActive }}
+                accessibilityLabel={`Level ${level}: ${COMFORT_LABELS[level - 1]}`}
+              >
+                <Text
                   style={[
-                    comfortStyles.dot,
-                    isSelected && comfortStyles.dotSelected,
-                    isActive && comfortStyles.dotActive,
+                    comfortStyles.pillNumber,
+                    { color: isActive ? COLORS.white : palette.text },
                   ]}
-                  onPress={() => onChange({ comfortLevel: level })}
-                  activeOpacity={0.7}
                 >
-                  <Text style={[
-                    comfortStyles.dotText,
-                    isSelected && comfortStyles.dotTextSelected,
-                  ]}>
-                    {level}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
+                  {level}
+                </Text>
+                <Text
+                  style={[
+                    comfortStyles.pillShort,
+                    { color: isActive ? COLORS.white : palette.text },
+                  ]}
+                >
+                  {COMFORT_SHORT[level - 1]}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
         {comfortLevel > 0 && (
           <Animated.View entering={FadeIn.duration(250)}>
@@ -697,10 +773,21 @@ const ComfortScreen = ({ data, onChange, onNext, onBack, onSkip }) => {
       </Animated.View>
 
       <View style={formStyles.footer}>
-        <TouchableOpacity style={formStyles.primaryBtn} onPress={onNext} activeOpacity={0.8}>
+        <TouchableOpacity
+          style={formStyles.primaryBtn}
+          onPress={onNext}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Complete setup"
+        >
           <Text style={formStyles.primaryBtnText}>Complete Setup</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={onSkip} style={formStyles.skipBtn}>
+        <TouchableOpacity
+          onPress={onSkip}
+          style={formStyles.skipBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Skip this step"
+        >
           <Text style={formStyles.skipText}>Skip</Text>
         </TouchableOpacity>
       </View>
@@ -709,29 +796,31 @@ const ComfortScreen = ({ data, onChange, onNext, onBack, onSkip }) => {
 };
 
 const comfortStyles = StyleSheet.create({
-  scaleContainer: { position: 'relative', marginTop: SPACING.md, marginBottom: SPACING.sm, paddingHorizontal: SPACING.sm },
-  scaleLine: {
-    position: 'absolute', top: 20, left: SPACING.sm + 20, right: SPACING.sm + 20,
-    height: 3, backgroundColor: COLORS.light, borderRadius: 2,
+  pillsRow: {
+    flexDirection: 'row',
+    gap: SPACING.xs,
+    marginTop: SPACING.sm,
+    marginBottom: SPACING.sm,
   },
-  scaleLineFill: {
-    position: 'absolute', top: 20, left: SPACING.sm + 20, right: SPACING.sm + 20,
-    height: 3, borderRadius: 2, overflow: 'hidden',
+  pill: {
+    flex: 1,
+    minHeight: 56,
+    paddingVertical: SPACING.sm,
+    paddingHorizontal: SPACING.xs,
+    borderRadius: BORDER_RADIUS.md,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
   },
-  scaleLineFillInner: { height: '100%', backgroundColor: COLORS.primary, borderRadius: 2 },
-  dots: { flexDirection: 'row', justifyContent: 'space-between' },
-  dot: {
-    width: 40, height: 40, borderRadius: 20,
-    backgroundColor: COLORS.white, borderWidth: 2, borderColor: COLORS.light,
-    alignItems: 'center', justifyContent: 'center',
+  pillNumber: {
+    fontSize: FONTS.sizes.lg,
+    fontWeight: '800',
   },
-  dotSelected: { borderColor: COLORS.primary, backgroundColor: COLORS.primary },
-  dotActive: {
-    ...SHADOWS.medium,
-    transform: [{ scale: 1.1 }],
+  pillShort: {
+    fontSize: FONTS.sizes.xs,
+    fontWeight: '600',
   },
-  dotText: { fontSize: FONTS.sizes.sm, fontWeight: '600', color: COLORS.text.secondary },
-  dotTextSelected: { color: COLORS.white },
   comfortLabel: {
     textAlign: 'center', fontSize: FONTS.sizes.sm, color: COLORS.text.secondary,
     marginTop: SPACING.md, fontStyle: 'italic',
@@ -739,7 +828,7 @@ const comfortStyles = StyleSheet.create({
   experienceList: { gap: SPACING.sm },
   experienceItem: {
     flexDirection: 'row', alignItems: 'center', padding: SPACING.md,
-    borderRadius: BORDER_RADIUS.lg, borderWidth: 1.5, borderColor: '#e8e8e8',
+    borderRadius: BORDER_RADIUS.lg, borderWidth: 1.5, borderColor: COLORS.border,
     backgroundColor: COLORS.white,
   },
   experienceItemSelected: { borderColor: COLORS.primary, backgroundColor: '#fef2f2' },
@@ -759,23 +848,37 @@ const CompletionScreen = ({ data, onFinish }) => {
   const [personalitySummary, setPersonalitySummary] = useState('');
   const [summaryLoading, setSummaryLoading] = useState(true);
   const [displayedSummary, setDisplayedSummary] = useState('');
+  const [profile, setProfile] = useState(null);
+  const typewriterRef = React.useRef(null);
 
   const userName = data.userName || 'there';
 
   useEffect(() => {
     fetchSummary();
+    return () => {
+      if (typewriterRef.current) {
+        clearInterval(typewriterRef.current);
+        typewriterRef.current = null;
+      }
+    };
   }, []);
 
   const fetchSummary = async () => {
     try {
-      const res = await userAPI.getPersonalitySummary();
-      const summary = res?.data?.summary || res?.data?.personalitySummary || '';
+      const [summaryRes, profileRes] = await Promise.all([
+        userAPI.getPersonalitySummary().catch(() => null),
+        userAPI.getPersonalityProfile().catch(() => null),
+      ]);
+      const summary = summaryRes?.data?.summary || summaryRes?.data?.personalitySummary || '';
       setPersonalitySummary(summary);
+      if (profileRes?.profile) {
+        setProfile(profileRes.profile);
+      }
       if (summary) {
         typewriterEffect(summary);
       }
     } catch (e) {
-      console.log('Could not fetch personality summary');
+      // non-fatal; card has its own empty state
     } finally {
       setSummaryLoading(false);
     }
@@ -783,10 +886,14 @@ const CompletionScreen = ({ data, onFinish }) => {
 
   const typewriterEffect = (text) => {
     let index = 0;
-    const interval = setInterval(() => {
+    if (typewriterRef.current) clearInterval(typewriterRef.current);
+    typewriterRef.current = setInterval(() => {
       index++;
       setDisplayedSummary(text.slice(0, index));
-      if (index >= text.length) clearInterval(interval);
+      if (index >= text.length) {
+        clearInterval(typewriterRef.current);
+        typewriterRef.current = null;
+      }
     }, 20);
   };
 
@@ -843,17 +950,18 @@ const CompletionScreen = ({ data, onFinish }) => {
         </Animated.View>
       )}
 
-      {summaryLoading ? (
-        <Animated.View entering={FadeIn.delay(800).duration(300)} style={completionStyles.aiCard}>
-          <Text style={completionStyles.aiLabel}>Generating your coaching profile...</Text>
-          <View style={completionStyles.loadingDots}>
-            {[0, 1, 2].map(i => (
-              <View key={i} style={completionStyles.loadingDot} />
-            ))}
-          </View>
-        </Animated.View>
-      ) : personalitySummary ? (
-        <Animated.View entering={FadeInDown.delay(800).duration(400)} style={completionStyles.aiCard}>
+      <Animated.View entering={FadeInDown.delay(800).duration(400)}>
+        <PersonalityProfileCard
+          profile={profile}
+          loading={summaryLoading}
+          variant="preview"
+          previewCopy="Your profile will sharpen as you practice."
+          hideHeaderRefresh
+        />
+      </Animated.View>
+
+      {!summaryLoading && personalitySummary ? (
+        <Animated.View entering={FadeInDown.delay(900).duration(400)} style={completionStyles.aiCard}>
           <View style={completionStyles.aiHeader}>
             <Ionicons name="sparkles" size={16} color={COLORS.primary} />
             <Text style={completionStyles.aiLabel}>Your Coaching Profile</Text>
@@ -965,6 +1073,10 @@ const formStyles = StyleSheet.create({
     backgroundColor: COLORS.primary, paddingVertical: SPACING.md,
     borderRadius: BORDER_RADIUS.md, alignItems: 'center', ...SHADOWS.small,
   },
+  primaryBtnDisabled: {
+    backgroundColor: COLORS.light,
+    opacity: 0.6,
+  },
   primaryBtnText: { color: COLORS.white, fontSize: FONTS.sizes.md, fontWeight: '700' },
   skipBtn: { alignItems: 'center', marginTop: SPACING.md, paddingVertical: SPACING.sm },
   skipText: { color: COLORS.text.light, fontSize: FONTS.sizes.sm },
@@ -1022,8 +1134,8 @@ export default function OnboardingPage() {
           setCurrentStep(data.currentStep);
         }
       }
-    } catch (e) {
-      console.log('Could not load onboarding state, starting fresh');
+    } catch {
+      // Start fresh if onboarding state can't be loaded
     }
   };
 
@@ -1056,8 +1168,8 @@ export default function OnboardingPage() {
       }
 
       await userAPI.updateOnboarding(payload);
-    } catch (e) {
-      console.log('Could not save onboarding step:', e);
+    } catch {
+      // Non-fatal; step will be retried on next save
     }
   };
 
@@ -1084,8 +1196,7 @@ export default function OnboardingPage() {
       await userAPI.skipOnboarding();
       markOnboardingComplete();
       router.replace('/home');
-    } catch (e) {
-      console.log('Skip error:', e);
+    } catch {
       markOnboardingComplete();
       router.replace('/home');
     }
@@ -1099,8 +1210,7 @@ export default function OnboardingPage() {
       // Mark complete
       await userAPI.completeOnboarding();
       markOnboardingComplete();
-    } catch (e) {
-      console.log('Complete error:', e);
+    } catch {
       markOnboardingComplete();
     } finally {
       setLoading(false);

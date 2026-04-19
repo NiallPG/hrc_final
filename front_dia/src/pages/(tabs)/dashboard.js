@@ -11,9 +11,10 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { COLORS, SPACING, FONTS, BORDER_RADIUS, SHADOWS } from '../../config';
-import { conversationAPI } from '../../services/api';
+import { conversationAPI, userAPI } from '../../services/api';
 import { useAuth } from '../../context';
 import PerformanceMetrics from '../../components/PerformanceMetrics';
+import PersonalityProfileCard from '../../components/PersonalityProfileCard';
 
 export default function DashboardScreen() {
   const router = useRouter();
@@ -21,14 +22,19 @@ export default function DashboardScreen() {
   const [conversations, setConversations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [personalityProfile, setPersonalityProfile] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [profileError, setProfileError] = useState(null);
 
   useEffect(() => {
     loadConversations();
+    loadPersonalityProfile();
   }, []);
 
   useFocusEffect(
     useCallback(() => {
       loadConversations();
+      loadPersonalityProfile();
     }, [])
   );
 
@@ -43,6 +49,22 @@ export default function DashboardScreen() {
       console.error('Error loading conversations:', error);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadPersonalityProfile = async () => {
+    setProfileError(null);
+    try {
+      const response = await userAPI.getPersonalityProfile();
+      if (response.success) {
+        setPersonalityProfile(response.profile || null);
+      } else {
+        setProfileError('Unable to load profile');
+      }
+    } catch (error) {
+      setProfileError(error?.message || 'Unable to load profile');
+    } finally {
+      setProfileLoading(false);
     }
   };
 
@@ -206,6 +228,16 @@ export default function DashboardScreen() {
           )}
         </View>
       )}
+
+      {/* Personality Profile (compact) */}
+      <PersonalityProfileCard
+        profile={personalityProfile}
+        loading={profileLoading}
+        error={profileError}
+        variant="compact"
+        onRefresh={loadPersonalityProfile}
+        onSeeFullProfile={() => router.push('/(tabs)/profile')}
+      />
 
       {/* Performance Metrics */}
       {stats.total > 0 && <PerformanceMetrics />}
@@ -371,13 +403,13 @@ export default function DashboardScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f8f9fa',
+    backgroundColor: COLORS.background,
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#f8f9fa',
+    backgroundColor: COLORS.background,
   },
   loadingText: {
     marginTop: SPACING.md,

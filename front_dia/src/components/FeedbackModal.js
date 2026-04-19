@@ -27,7 +27,12 @@ const FeedbackModal = ({ visible, onClose, feedback, improvedSuggestions, onUseS
               <Ionicons name="sparkles-outline" size={24} color={COLORS.primary} />
               <Text style={styles.title}>AI Feedback</Text>
             </View>
-            <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+            <TouchableOpacity
+              onPress={onClose}
+              style={styles.closeButton}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+            >
               <Ionicons name="close" size={20} color={COLORS.text.primary} />
             </TouchableOpacity>
           </View>

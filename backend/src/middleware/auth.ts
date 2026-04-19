@@ -44,8 +44,10 @@ export const protect = async (
 
     try {
       // Verify token
-      const secret =
-        process.env.JWT_SECRET || "your-secret-key-change-in-production";
+      const secret = process.env.JWT_SECRET;
+      if (!secret) {
+        throw new Error("JWT_SECRET is not set in environment variables");
+      }
       const decoded = jwt.verify(token, secret) as JwtPayload;
 
       // Get user from token and attach to request

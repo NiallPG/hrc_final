@@ -201,6 +201,14 @@ export const userAPI = {
     return apiClient.post(API_ENDPOINTS.USER.PERSONALITY_SUMMARY_REFRESH);
   },
 
+  getPersonalityProfile: async () => {
+    return apiClient.get(API_ENDPOINTS.USER.PERSONALITY_PROFILE);
+  },
+
+  refreshPersonalityProfile: async () => {
+    return apiClient.post(API_ENDPOINTS.USER.PERSONALITY_PROFILE_REFRESH);
+  },
+
   getOnboarding: async () => {
     return apiClient.get(API_ENDPOINTS.USER.ONBOARDING);
   },

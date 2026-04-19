@@ -5,8 +5,10 @@ import { User, PasswordResetToken } from "../models";
 
 // Generate JWT Token
 const generateToken = (userId: string): string => {
-  const secret =
-    process.env.JWT_SECRET || "your-secret-key-change-in-production";
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error("JWT_SECRET is not set in environment variables");
+  }
   const expiresIn = process.env.JWT_EXPIRES_IN || "7d";
 
   return jwt.sign({ id: userId }, secret, { expiresIn } as SignOptions);
@@ -209,13 +211,15 @@ export const forgotPassword = async (req: Request, res: Response): Promise<void>
       token: resetToken,
     });
 
-    // In a real application, you would send an email here
-    // For now, we'll return the token in the response (for development only)
+    // In a real application, an email would be dispatched here.
+    // Log the token server-side for debugging; never return it to the client.
+    if (process.env.NODE_ENV === "development") {
+      console.log(`[forgot-password] reset token for ${user.email}: ${resetToken}`);
+    }
+
     res.status(200).json({
       success: true,
-      message: "Password reset link has been sent to your email",
-      // TODO: Remove this in production - only for development
-      resetToken: process.env.NODE_ENV === 'development' ? resetToken : undefined,
+      message: "If an account with that email exists, a password reset link has been sent",
     });
   } catch (error: any) {
     console.error("Forgot password error:", error);

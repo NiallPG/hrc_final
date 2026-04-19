@@ -1,11 +1,14 @@
 import { Request, Response } from "express";
+import mongoose from "mongoose";
 import Conversation from "../models/Conversation";
+import { computePersonalityProfile } from "../services/psychometricService";
 import {
   generateUserSuggestions,
   generateFeedbackOnCustomMessage,
   generateOtherPersonResponse,
   generateConversationAnalysis,
   generateConversationComparison,
+  AIResponseParseError,
 } from "../services/aiService";
 import {
   indexConversation,
@@ -22,6 +25,14 @@ import {
 
 /** Detect OpenAI quota/rate-limit (429) and return user-friendly response. */
 function handleOpenAIError(res: Response, error: any, fallbackMessage: string) {
+  if (error instanceof AIResponseParseError) {
+    res.status(422).json({
+      success: false,
+      message: "AI returned an unexpected response. Please try again.",
+      error: error.message,
+    });
+    return;
+  }
   const isQuota = error?.status === 429 || error?.code === "insufficient_quota";
   const message = isQuota
     ? "AI service is temporarily unavailable. Your OpenAI account has no remaining quota — add billing at platform.openai.com or try again later."
@@ -31,6 +42,37 @@ function handleOpenAIError(res: Response, error: any, fallbackMessage: string) {
     message,
     error: error?.message ?? String(error),
   });
+}
+
+export const MAX_MESSAGE_LENGTH = 5000;
+
+export function isValidObjectId(id: unknown): boolean {
+  return typeof id === "string" && mongoose.Types.ObjectId.isValid(id);
+}
+
+/** Validate that context is an object with a non-empty reason or goal. */
+export function isValidContext(context: any): boolean {
+  if (!context || typeof context !== "object" || Array.isArray(context)) return false;
+  const reason = typeof context.reason === "string" ? context.reason.trim() : "";
+  const goal = typeof context.goal === "string" ? context.goal.trim() : "";
+  return reason.length > 0 || goal.length > 0;
+}
+
+/** Validate a user-submitted message string. */
+export function validateMessageInput(message: unknown):
+  | { valid: true; value: string }
+  | { valid: false; status: number; message: string } {
+  if (typeof message !== "string" || message.trim().length === 0) {
+    return { valid: false, status: 400, message: "Message is required" };
+  }
+  if (message.length > MAX_MESSAGE_LENGTH) {
+    return {
+      valid: false,
+      status: 400,
+      message: `Message exceeds maximum length of ${MAX_MESSAGE_LENGTH} characters`,
+    };
+  }
+  return { valid: true, value: message };
 }
 
 /**
@@ -46,10 +88,18 @@ export const createConversation = async (
     const { title, context } = req.body;
 
     // Validate required fields
-    if (!title || !context) {
+    if (!title || typeof title !== "string" || !context) {
       res.status(400).json({
         success: false,
         message: "Title and context are required",
+      });
+      return;
+    }
+
+    if (!isValidContext(context)) {
+      res.status(400).json({
+        success: false,
+        message: "Context must include a non-empty 'reason' or 'goal'",
       });
       return;
     }
@@ -118,7 +168,11 @@ export const startConversation = async (
     await conversation.save();
 
     // Build personalized context from user onboarding data
-    const userBackground = buildUserBackgroundString(req.user?.onboarding, req.user?.settings);
+    const userBackground = buildUserBackgroundString(
+      req.user?.onboarding,
+      req.user?.settings,
+      req.user?.personalityProfile
+    );
     const suggestionsCount = req.user?.settings?.suggestionsCount || 4;
 
     // RAG: fetch LMS strategies + past conversations for contextual coaching
@@ -161,10 +215,19 @@ export const submitUserResponse = async (
     const { id } = req.params;
     const { message, isCustomMessage = false } = req.body;
 
-    if (!message) {
+    if (!isValidObjectId(id)) {
       res.status(400).json({
         success: false,
-        message: "Message is required",
+        message: "Invalid conversation id",
+      });
+      return;
+    }
+
+    const messageCheck = validateMessageInput(message);
+    if (!messageCheck.valid) {
+      res.status(messageCheck.status).json({
+        success: false,
+        message: messageCheck.message,
       });
       return;
     }
@@ -186,7 +249,7 @@ export const submitUserResponse = async (
     // Add user's message to conversation
     conversation.messages.push({
       role: "user",
-      content: message,
+      content: messageCheck.value,
       isCustomMessage,
       timestamp: new Date(),
     });
@@ -207,7 +270,11 @@ export const submitUserResponse = async (
     await conversation.save();
 
     // Build personalized context from user onboarding data
-    const userBackground = buildUserBackgroundString(req.user?.onboarding, req.user?.settings);
+    const userBackground = buildUserBackgroundString(
+      req.user?.onboarding,
+      req.user?.settings,
+      req.user?.personalityProfile
+    );
     const suggestionsCount = req.user?.settings?.suggestionsCount || 4;
 
     // RAG: use last exchange + context for semantic retrieval
@@ -252,10 +319,19 @@ export const getCustomMessageFeedback = async (
     const { id } = req.params;
     const { message } = req.body;
 
-    if (!message) {
+    if (!isValidObjectId(id)) {
       res.status(400).json({
         success: false,
-        message: "Message is required",
+        message: "Invalid conversation id",
+      });
+      return;
+    }
+
+    const messageCheck = validateMessageInput(message);
+    if (!messageCheck.valid) {
+      res.status(messageCheck.status).json({
+        success: false,
+        message: messageCheck.message,
       });
       return;
     }
@@ -275,7 +351,11 @@ export const getCustomMessageFeedback = async (
     }
 
     // Generate feedback with personalized context
-    const userBackground = buildUserBackgroundString(req.user?.onboarding, req.user?.settings);
+    const userBackground = buildUserBackgroundString(
+      req.user?.onboarding,
+      req.user?.settings,
+      req.user?.personalityProfile
+    );
 
     // RAG: use custom message + context for strategy retrieval
     const ragQuery = `${message} ${toSearchableText(conversation.title, conversation.context)}`;
@@ -299,11 +379,7 @@ export const getCustomMessageFeedback = async (
     });
   } catch (error: any) {
     console.error("Error getting feedback:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to generate feedback",
-      error: error.message,
-    });
+    handleOpenAIError(res, error, "Failed to generate feedback");
   }
 };
 
@@ -393,6 +469,14 @@ export const getConversationById = async (
   try {
     const { id } = req.params;
 
+    if (!isValidObjectId(id)) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid conversation id",
+      });
+      return;
+    }
+
     const conversation = await Conversation.findOne({
       _id: id,
       userId: req.user._id,
@@ -431,6 +515,14 @@ export const deleteConversation = async (
 ): Promise<void> => {
   try {
     const { id } = req.params;
+
+    if (!isValidObjectId(id)) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid conversation id",
+      });
+      return;
+    }
 
     const conversation = await Conversation.findOneAndDelete({
       _id: id,
@@ -519,6 +611,14 @@ export const analyzeConversation = async (
   try {
     const { id } = req.params;
 
+    if (!isValidObjectId(id)) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid conversation id",
+      });
+      return;
+    }
+
     // Find conversation
     const conversation = await Conversation.findOne({
       _id: id,
@@ -543,7 +643,11 @@ export const analyzeConversation = async (
     }
 
     // Generate comprehensive analysis with personalized context
-    const userBackground = buildUserBackgroundString(req.user?.onboarding, req.user?.settings);
+    const userBackground = buildUserBackgroundString(
+      req.user?.onboarding,
+      req.user?.settings,
+      req.user?.personalityProfile
+    );
 
     // RAG: use full conversation + context for strategy retrieval
     const historyStr = buildHistoryString(conversation.messages);
@@ -557,6 +661,11 @@ export const analyzeConversation = async (
       ragContext
     );
 
+    // Fire-and-forget: recompute personality profile after a successful analysis
+    computePersonalityProfile(req.user._id).catch((err) =>
+      console.error("Post-analysis personality profile compute error:", err)
+    );
+
     res.status(200).json({
       success: true,
       data: {
@@ -568,11 +677,7 @@ export const analyzeConversation = async (
     });
   } catch (error: any) {
     console.error("Error analyzing conversation:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to analyze conversation",
-      error: error.message,
-    });
+    handleOpenAIError(res, error, "Failed to analyze conversation");
   }
 };
 
@@ -822,7 +927,11 @@ export const compareConversations = async (
     }
 
     // Generate comparison analysis with personalized context
-    const userBackground = buildUserBackgroundString(req.user?.onboarding, req.user?.settings);
+    const userBackground = buildUserBackgroundString(
+      req.user?.onboarding,
+      req.user?.settings,
+      req.user?.personalityProfile
+    );
 
     // RAG: use both titles + contexts for strategy retrieval
     const ragQuery = `${earlier.title} ${later.title} ${toSearchableText(earlier.title, earlier.context)} ${toSearchableText(later.title, later.context)}`;
@@ -863,10 +972,6 @@ export const compareConversations = async (
     });
   } catch (error: any) {
     console.error("Error comparing conversations:", error);
-    res.status(500).json({
-      success: false,
-      message: "Failed to compare conversations",
-      error: error.message,
-    });
+    handleOpenAIError(res, error, "Failed to compare conversations");
   }
 };

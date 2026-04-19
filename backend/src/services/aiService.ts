@@ -26,6 +26,27 @@ import {
 } from "./prompts";
 import type { CoachingContext } from "./vectorService";
 
+/**
+ * Thrown when the AI returns content that cannot be parsed as the expected JSON.
+ * Controllers should map this to a 422 Unprocessable Entity response.
+ */
+export class AIResponseParseError extends Error {
+  status = 422;
+  constructor(where: string, cause?: unknown) {
+    const detail = cause instanceof Error ? `: ${cause.message}` : "";
+    super(`AI returned unparseable response in ${where}${detail}`);
+    this.name = "AIResponseParseError";
+  }
+}
+
+function parseAIJson<T>(response: string, where: string): T {
+  try {
+    return JSON.parse(response) as T;
+  } catch (err) {
+    throw new AIResponseParseError(where, err);
+  }
+}
+
 // Lazy initialization to ensure env vars are loaded
 let openai: OpenAI | null = null;
 
@@ -150,10 +171,10 @@ export const generateUserSuggestions = async (
       throw new Error("No response from OpenAI");
     }
 
-    const parsed = JSON.parse(response) as SuggestionResponse;
-    return parsed;
+    return parseAIJson<SuggestionResponse>(response, "generateUserSuggestions");
   } catch (error: any) {
     console.error("Error generating user suggestions:", error);
+    if (error instanceof AIResponseParseError) throw error;
     throw new Error(`Failed to generate suggestions: ${error.message}`);
   }
 };
@@ -190,10 +211,10 @@ export const generateFeedbackOnCustomMessage = async (
       throw new Error("No response from OpenAI");
     }
 
-    const parsed = JSON.parse(response) as FeedbackResponse;
-    return parsed;
+    return parseAIJson<FeedbackResponse>(response, "generateFeedbackOnCustomMessage");
   } catch (error: any) {
     console.error("Error generating feedback:", error);
+    if (error instanceof AIResponseParseError) throw error;
     throw new Error(`Failed to generate feedback: ${error.message}`);
   }
 };
@@ -222,10 +243,10 @@ export const generateOtherPersonResponse = async (
       throw new Error("No response from OpenAI");
     }
 
-    const parsed = JSON.parse(response) as OtherPersonResponse;
-    return parsed;
+    return parseAIJson<OtherPersonResponse>(response, "generateOtherPersonResponse");
   } catch (error: any) {
     console.error("Error generating other person response:", error);
+    if (error instanceof AIResponseParseError) throw error;
     throw new Error(`Failed to generate response: ${error.message}`);
   }
 };
@@ -321,10 +342,13 @@ export const generateConversationAnalysis = async (
       throw new Error("No response from OpenAI");
     }
 
-    const parsed = JSON.parse(response) as ConversationAnalysisResponse;
-    return parsed;
+    return parseAIJson<ConversationAnalysisResponse>(
+      response,
+      "generateConversationAnalysis"
+    );
   } catch (error: any) {
     console.error("Error generating conversation analysis:", error);
+    if (error instanceof AIResponseParseError) throw error;
     throw new Error(`Failed to generate analysis: ${error.message}`);
   }
 };
@@ -371,10 +395,13 @@ export const generateConversationComparison = async (
       throw new Error("No response from OpenAI");
     }
 
-    const parsed = JSON.parse(response) as ConversationComparisonResponse;
-    return parsed;
+    return parseAIJson<ConversationComparisonResponse>(
+      response,
+      "generateConversationComparison"
+    );
   } catch (error: any) {
     console.error("Error generating conversation comparison:", error);
+    if (error instanceof AIResponseParseError) throw error;
     throw new Error(`Failed to generate comparison: ${error.message}`);
   }
 };

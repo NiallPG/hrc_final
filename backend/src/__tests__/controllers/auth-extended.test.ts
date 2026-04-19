@@ -37,7 +37,7 @@ describe("POST /api/auth/forgot-password", () => {
     expect(res.body.success).toBe(false);
   });
 
-  it("returns resetToken in dev mode for existing user", async () => {
+  it("never returns resetToken in response body (even for existing user)", async () => {
     const { email } = await seedUser(app);
     emails.push(email);
 
@@ -49,7 +49,7 @@ describe("POST /api/auth/forgot-password", () => {
       .expect(200);
 
     expect(res.body.success).toBe(true);
-    expect(res.body.resetToken).toBeDefined();
+    expect(res.body.resetToken).toBeUndefined();
 
     await cleanupPasswordResetTokens(email);
   });

@@ -41,6 +41,32 @@ export interface IOnboardingProfile {
   isComplete: boolean;
 }
 
+export interface IDimensionScore {
+  score: number;
+  label: "low" | "moderate" | "high";
+  description: string;
+}
+
+export interface IConflictStyle {
+  value: "avoiding" | "accommodating" | "compromising" | "competing" | "collaborating";
+  description: string;
+}
+
+export interface IPersonalityProfile {
+  dimensions: {
+    assertiveness: IDimensionScore;
+    empathy: IDimensionScore;
+    directness: IDimensionScore;
+    conflictStyle: IConflictStyle;
+  };
+  strengths: string[];
+  growthAreas: string[];
+  confidence: number;
+  evidenceCount: number;
+  summary: string;
+  generatedAt: Date;
+}
+
 // ========================
 // USER INTERFACE
 // ========================
@@ -54,6 +80,9 @@ export interface IUser extends Document {
   onboarding: IOnboardingProfile;
   personalitySummary?: string;
   personalitySummaryGeneratedAt?: Date;
+  personalityProfile?: IPersonalityProfile;
+  personalityProfileGeneratedAt?: Date;
+  personalityEvidenceCount?: number;
   createdAt: Date;
   updatedAt: Date;
   comparePassword(candidatePassword: string): Promise<boolean>;
@@ -101,6 +130,45 @@ const settingsSchema = new Schema<IUserSettings>(
       default: "medium",
     },
     highContrast: { type: Boolean, default: false },
+  },
+  { _id: false }
+);
+
+const dimensionScoreSchema = new Schema<IDimensionScore>(
+  {
+    score: { type: Number, min: 0, max: 10, required: true },
+    label: { type: String, enum: ["low", "moderate", "high"], required: true },
+    description: { type: String, required: true },
+  },
+  { _id: false }
+);
+
+const conflictStyleSchema = new Schema<IConflictStyle>(
+  {
+    value: {
+      type: String,
+      enum: ["avoiding", "accommodating", "compromising", "competing", "collaborating"],
+      required: true,
+    },
+    description: { type: String, required: true },
+  },
+  { _id: false }
+);
+
+const personalityProfileSchema = new Schema<IPersonalityProfile>(
+  {
+    dimensions: {
+      assertiveness: { type: dimensionScoreSchema, required: true },
+      empathy: { type: dimensionScoreSchema, required: true },
+      directness: { type: dimensionScoreSchema, required: true },
+      conflictStyle: { type: conflictStyleSchema, required: true },
+    },
+    strengths: { type: [String], default: [] },
+    growthAreas: { type: [String], default: [] },
+    confidence: { type: Number, min: 0, max: 1, required: true },
+    evidenceCount: { type: Number, min: 0, required: true },
+    summary: { type: String, required: true },
+    generatedAt: { type: Date, required: true },
   },
   { _id: false }
 );
@@ -170,6 +238,9 @@ const userSchema = new Schema<IUser>(
     },
     personalitySummary: { type: String, trim: true },
     personalitySummaryGeneratedAt: { type: Date },
+    personalityProfile: { type: personalityProfileSchema, default: undefined },
+    personalityProfileGeneratedAt: { type: Date },
+    personalityEvidenceCount: { type: Number, default: 0 },
   },
   {
     timestamps: true,

@@ -10,8 +10,11 @@ import {
   skipOnboarding,
   getPersonalitySummary,
   refreshPersonalitySummary,
+  getPersonalityProfile,
+  refreshPersonalityProfile,
 } from "../controllers/userController";
 import { protect } from "../middleware/auth";
+import { personalityProfileRefreshLimiter } from "../middleware/rateLimit";
 
 const router = Router();
 
@@ -32,8 +35,16 @@ router.patch("/onboarding", updateOnboarding);
 router.post("/onboarding/complete", completeOnboarding);
 router.post("/onboarding/skip", skipOnboarding);
 
-// Personality summary
+// Personality summary (legacy string shape)
 router.get("/personality-summary", getPersonalitySummary);
 router.post("/personality-summary/refresh", refreshPersonalitySummary);
+
+// Structured personality profile
+router.get("/personality-profile", getPersonalityProfile);
+router.post(
+  "/personality-profile/refresh",
+  personalityProfileRefreshLimiter,
+  refreshPersonalityProfile
+);
 
 export default router;

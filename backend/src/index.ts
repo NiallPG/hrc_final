@@ -44,15 +44,16 @@ app.use(
   ) => {
     console.error(err.stack);
     res.status(500).json({
+      success: false,
       message: "Something went wrong!",
-      error: process.env.NODE_ENV === "development" ? err.message : {},
+      error: process.env.NODE_ENV === "development" ? err.message : undefined,
     });
   }
 );
 
 // 404 handler
 app.use("*", (req, res) => {
-  res.status(404).json({ message: "Route not found" });
+  res.status(404).json({ success: false, message: "Route not found" });
 });
 
 // Start server

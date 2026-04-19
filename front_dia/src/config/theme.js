@@ -7,10 +7,13 @@ export const COLORS = {
   white: '#ffffff',        // White - Backgrounds and text
   error: '#ee2624',        // Using primary red for errors
   success: '#4CAF50',      // Green for success messages
+  background: '#f8f9fa',   // Page backgrounds (off-white)
+  card: '#ffffff',         // Card surfaces
+  border: '#e9ecef',       // Subtle borders
   text: {
     primary: '#303030',
     secondary: '#666666',
-    light: '#999999',
+    light: '#666666',      // WCAG AA contrast on white (was #999999)
     white: '#ffffff',
   },
 };
@@ -23,6 +26,9 @@ export const HIGH_CONTRAST_COLORS = {
   white: '#ffffff',
   error: '#cc0000',
   success: '#006600',
+  background: '#ffffff',
+  card: '#ffffff',
+  border: '#767676',
   text: {
     primary: '#000000',
     secondary: '#333333',

@@ -1,5 +1,9 @@
 import { IContext, IMessage } from "../models/Conversation";
-import { IOnboardingProfile, IUserSettings } from "../models/User";
+import {
+  IOnboardingProfile,
+  IPersonalityProfile,
+  IUserSettings,
+} from "../models/User";
 import type { CoachingContext } from "./vectorService";
 
 /**
@@ -111,73 +115,78 @@ export function buildHistoryString(messages: IMessage[]): string {
  */
 export function buildUserBackgroundString(
   onboarding?: IOnboardingProfile,
-  settings?: IUserSettings
+  settings?: IUserSettings,
+  personalityProfile?: IPersonalityProfile | null
 ): string {
-  if (!onboarding || !onboarding.isComplete || onboarding.skippedAt) {
+  const hasOnboarding = !!onboarding && onboarding.isComplete && !onboarding.skippedAt;
+
+  if (!hasOnboarding && !personalityProfile) {
     return "";
   }
 
   const parts: string[] = [];
 
-  // Professional identity
-  const identityParts: string[] = [];
-  if (onboarding.profession) identityParts.push(onboarding.profession);
-  if (onboarding.role) identityParts.push(`(${onboarding.role})`);
-  if (onboarding.industry) identityParts.push(`in ${onboarding.industry}`);
-  if (onboarding.yearsExperience)
-    identityParts.push(`with ${onboarding.yearsExperience} years of experience`);
-  if (identityParts.length > 0) {
-    parts.push(`User's professional background: ${identityParts.join(" ")}`);
-  }
+  if (hasOnboarding && onboarding) {
+    // Professional identity
+    const identityParts: string[] = [];
+    if (onboarding.profession) identityParts.push(onboarding.profession);
+    if (onboarding.role) identityParts.push(`(${onboarding.role})`);
+    if (onboarding.industry) identityParts.push(`in ${onboarding.industry}`);
+    if (onboarding.yearsExperience)
+      identityParts.push(`with ${onboarding.yearsExperience} years of experience`);
+    if (identityParts.length > 0) {
+      parts.push(`User's professional background: ${identityParts.join(" ")}`);
+    }
 
-  // Communication goals
-  if (onboarding.primaryGoal) {
-    parts.push(`Their main communication goal: ${onboarding.primaryGoal}`);
-  }
-  if (onboarding.communicationGoals?.length > 0) {
-    parts.push(
-      `Areas they want to improve: ${onboarding.communicationGoals
-        .map((g) => g.replace(/_/g, " "))
-        .join(", ")}`
-    );
-  }
+    // Communication goals
+    if (onboarding.primaryGoal) {
+      parts.push(`Their main communication goal: ${onboarding.primaryGoal}`);
+    }
+    if (onboarding.communicationGoals?.length > 0) {
+      parts.push(
+        `Areas they want to improve: ${onboarding.communicationGoals
+          .map((g) => g.replace(/_/g, " "))
+          .join(", ")}`
+      );
+    }
 
-  // Challenges
-  if (onboarding.challengingSituations?.length > 0) {
-    parts.push(
-      `Situations they find challenging: ${onboarding.challengingSituations
-        .map((s) => s.replace(/_/g, " "))
-        .join(", ")}`
-    );
-  }
-  if (onboarding.challengeDescription) {
-    parts.push(`Their self-described challenge: "${onboarding.challengeDescription}"`);
-  }
+    // Challenges
+    if (onboarding.challengingSituations?.length > 0) {
+      parts.push(
+        `Situations they find challenging: ${onboarding.challengingSituations
+          .map((s) => s.replace(/_/g, " "))
+          .join(", ")}`
+      );
+    }
+    if (onboarding.challengeDescription) {
+      parts.push(`Their self-described challenge: "${onboarding.challengeDescription}"`);
+    }
 
-  // Comfort level
-  if (onboarding.comfortLevel) {
-    const comfortLabels: Record<number, string> = {
-      1: "very uncomfortable with difficult conversations",
-      2: "somewhat uncomfortable with difficult conversations",
-      3: "moderately comfortable with difficult conversations",
-      4: "fairly comfortable with difficult conversations",
-      5: "very confident with difficult conversations",
-    };
-    parts.push(`Comfort level: ${comfortLabels[onboarding.comfortLevel] || "unknown"}`);
-  }
+    // Comfort level
+    if (onboarding.comfortLevel) {
+      const comfortLabels: Record<number, string> = {
+        1: "very uncomfortable with difficult conversations",
+        2: "somewhat uncomfortable with difficult conversations",
+        3: "moderately comfortable with difficult conversations",
+        4: "fairly comfortable with difficult conversations",
+        5: "very confident with difficult conversations",
+      };
+      parts.push(`Comfort level: ${comfortLabels[onboarding.comfortLevel] || "unknown"}`);
+    }
 
-  // Experience
-  if (onboarding.priorExperience) {
-    const expLabels: Record<string, string> = {
-      none: "no prior communication training",
-      some_reading: "has done some self-directed reading on communication",
-      workshops: "has attended communication workshops",
-      coaching: "has had professional communication coaching",
-      extensive: "has extensive communication training background",
-    };
-    parts.push(
-      `Prior training: ${expLabels[onboarding.priorExperience] || onboarding.priorExperience}`
-    );
+    // Experience
+    if (onboarding.priorExperience) {
+      const expLabels: Record<string, string> = {
+        none: "no prior communication training",
+        some_reading: "has done some self-directed reading on communication",
+        workshops: "has attended communication workshops",
+        coaching: "has had professional communication coaching",
+        extensive: "has extensive communication training background",
+      };
+      parts.push(
+        `Prior training: ${expLabels[onboarding.priorExperience] || onboarding.priorExperience}`
+      );
+    }
   }
 
   // AI response style preference
@@ -185,9 +194,48 @@ export function buildUserBackgroundString(
     parts.push(`User prefers ${settings.aiResponseStyle} AI responses`);
   }
 
-  if (parts.length === 0) return "";
+  const backgroundSection =
+    parts.length > 0
+      ? `\n\n--- USER BACKGROUND (personalize your coaching to this person) ---\n${parts.join("\n")}`
+      : "";
 
-  return `\n\n--- USER BACKGROUND (personalize your coaching to this person) ---\n${parts.join("\n")}`;
+  const profileSection = buildPersonalityProfileBlock(personalityProfile);
+
+  if (!backgroundSection && !profileSection) return "";
+
+  return `${backgroundSection}${profileSection}`;
+}
+
+/**
+ * Format the structured personality profile as a prompt section.
+ * Returns empty string if profile is null or undefined.
+ */
+export function buildPersonalityProfileBlock(
+  profile?: IPersonalityProfile | null
+): string {
+  if (!profile) return "";
+
+  const { dimensions, strengths, growthAreas, confidence, summary } = profile;
+
+  const lines: string[] = [
+    `- Assertiveness: ${dimensions.assertiveness.score}/10 (${dimensions.assertiveness.label}) — ${dimensions.assertiveness.description}`,
+    `- Empathy: ${dimensions.empathy.score}/10 (${dimensions.empathy.label}) — ${dimensions.empathy.description}`,
+    `- Directness: ${dimensions.directness.score}/10 (${dimensions.directness.label}) — ${dimensions.directness.description}`,
+    `- Conflict style: ${dimensions.conflictStyle.value} — ${dimensions.conflictStyle.description}`,
+  ];
+
+  if (strengths.length > 0) {
+    lines.push(`- Strengths: ${strengths.join("; ")}`);
+  }
+  if (growthAreas.length > 0) {
+    lines.push(`- Growth areas (THIS SESSION'S FOCUS): ${growthAreas.join("; ")}`);
+  }
+  lines.push(`- Profile confidence: ${(confidence * 100).toFixed(0)}%`);
+  if (summary) {
+    lines.push(`- Narrative: ${summary}`);
+  }
+
+  return `\n\n--- YOUR COMMUNICATION PROFILE (use this to target coaching at the user's current growth areas) ---\n${lines.join("\n")}`;
 }
 
 /**
@@ -212,7 +260,7 @@ export function getUserSuggestionsPrompt(
           .find((msg) => msg.role === "other")?.content || null
       : null;
 
-  return `You are a leadership communication coach helping someone practice storytelling-based conversation using the Peak Storytelling Framework.
+  return `You are a leadership communication coach helping someone practice storytelling-based conversation using the Peak Storytelling Framework. When the user's communication profile is provided below, tailor each suggestion toward the user's current growth area so they can practice that specific dimension in this response.
 
 Context:
 ${contextString}
@@ -393,7 +441,7 @@ export function getFeedbackPrompt(
   const historyString = buildHistoryString(conversationHistory);
   const ragBlock = buildRAGContextBlock(ragContext);
 
-  return `You are a leadership storytelling coach helping someone develop their narrative communication using the Peak Storytelling Framework.
+  return `You are a leadership storytelling coach helping someone develop their narrative communication using the Peak Storytelling Framework. When the user's communication profile is provided below, anchor your feedback on the user's current growth area and call it out explicitly.
 
 Context:
 ${contextString}
@@ -573,7 +621,7 @@ export function getConversationAnalysisPrompt(
   const historyString = buildHistoryString(conversationHistory);
   const ragBlock = buildRAGContextBlock(ragContext);
 
-  return `You are an expert leadership storytelling coach analyzing a practice conversation using three integrated frameworks: Peak Storytelling, Flow Process, and Behavior-Over-Time development.
+  return `You are an expert leadership storytelling coach analyzing a practice conversation using three integrated frameworks: Peak Storytelling, Flow Process, and Behavior-Over-Time development. When the user's communication profile is provided below, explicitly reference the user's current growth area in your strengths/areasForImprovement assessment so coaching targets what they're working on.
 
 Context:
 ${contextString}

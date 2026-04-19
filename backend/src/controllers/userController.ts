@@ -2,6 +2,7 @@ import { Request, Response } from "express";
 import OpenAI from "openai";
 import User from "../models/User";
 import Conversation from "../models/Conversation";
+import { computePersonalityProfile } from "../services/psychometricService";
 
 let openai: OpenAI | null = null;
 const getOpenAIClient = (): OpenAI => {
@@ -327,6 +328,9 @@ export const completeOnboarding = async (
           "onboarding.isComplete": true,
           "onboarding.completedAt": new Date(),
         },
+        $unset: {
+          personalityProfileGeneratedAt: "",
+        },
       },
       { new: true }
     );
@@ -518,6 +522,130 @@ export const refreshPersonalitySummary = async (
     res.status(500).json({
       success: false,
       message: "Error refreshing personality summary",
+      error: error.message,
+    });
+  }
+};
+
+// ========================
+// STRUCTURED PERSONALITY PROFILE
+// ========================
+
+const PROFILE_STALE_DAYS = 7;
+const PROFILE_EVIDENCE_DELTA = 3;
+
+async function countUserEvidence(userId: any): Promise<number> {
+  const convs = await Conversation.find({
+    userId,
+    status: { $in: ["inactive", "completed", "archived"] },
+  })
+    .select("messages")
+    .lean();
+  return convs.reduce(
+    (sum, c: any) =>
+      sum + (c.messages || []).filter((m: any) => m.role === "user").length,
+    0
+  );
+}
+
+function serializeProfile(user: any) {
+  if (!user.personalityProfile) return null;
+  const p = user.personalityProfile;
+  return {
+    dimensions: p.dimensions,
+    strengths: p.strengths,
+    growthAreas: p.growthAreas,
+    confidence: p.confidence,
+    evidenceCount: p.evidenceCount,
+    summary: p.summary,
+    generatedAt: p.generatedAt,
+  };
+}
+
+// @desc    Get structured personality profile
+// @route   GET /api/user/personality-profile
+// @access  Private
+export const getPersonalityProfile = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      res.status(404).json({ success: false, message: "User not found" });
+      return;
+    }
+
+    const generatedAt = user.personalityProfileGeneratedAt;
+    const existingEvidence = user.personalityEvidenceCount ?? 0;
+    const currentEvidence = await countUserEvidence(req.user._id);
+
+    const hasProfile = !!user.personalityProfile;
+    const isStale =
+      !generatedAt ||
+      Date.now() - generatedAt.getTime() > PROFILE_STALE_DAYS * 24 * 60 * 60 * 1000;
+    const hasNewEvidence = currentEvidence - existingEvidence > PROFILE_EVIDENCE_DELTA;
+
+    if (!hasProfile) {
+      try {
+        await computePersonalityProfile(req.user._id);
+        const fresh = await User.findById(req.user._id);
+        res.status(200).json({
+          success: true,
+          profile: fresh ? serializeProfile(fresh) : null,
+        });
+        return;
+      } catch (err: any) {
+        console.error("Personality profile compute error:", err);
+        res.status(200).json({ success: true, profile: null });
+        return;
+      }
+    }
+
+    if (isStale || hasNewEvidence) {
+      computePersonalityProfile(req.user._id).catch((err) =>
+        console.error("Background personality profile recompute error:", err)
+      );
+    }
+
+    res.status(200).json({
+      success: true,
+      profile: serializeProfile(user),
+    });
+  } catch (error: any) {
+    console.error("Get personality profile error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Error fetching personality profile",
+      error: error.message,
+    });
+  }
+};
+
+// @desc    Force-refresh structured personality profile
+// @route   POST /api/user/personality-profile/refresh
+// @access  Private
+export const refreshPersonalityProfile = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    await computePersonalityProfile(req.user._id);
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      res.status(404).json({ success: false, message: "User not found" });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      profile: serializeProfile(user),
+    });
+  } catch (error: any) {
+    console.error("Refresh personality profile error:", error);
+    res.status(500).json({
+      success: false,
+      message: "Error refreshing personality profile",
       error: error.message,
     });
   }
