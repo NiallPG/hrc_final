@@ -49,6 +49,32 @@ describe("GET /api/user/profile", () => {
   it("returns 401 without auth token", async () => {
     await request(app).get("/api/user/profile").expect(401);
   });
+
+  it("includes narrativeCompetencies in onboarding subset after update", async () => {
+    const { token, email } = await seedUser(app);
+    emails.push(email);
+
+    const narrativeCompetencies = {
+      choiceAgency: 5,
+      socialContext: 4,
+      selfEventConnections: 3,
+      nonLinearPathways: 5,
+      narrativeDevelopment: 2,
+    };
+
+    await request(app)
+      .patch("/api/user/onboarding")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ narrativeCompetencies })
+      .expect(200);
+
+    const res = await request(app)
+      .get("/api/user/profile")
+      .set("Authorization", `Bearer ${token}`)
+      .expect(200);
+
+    expect(res.body.data.onboarding.narrativeCompetencies).toMatchObject(narrativeCompetencies);
+  });
 });
 
 describe("PATCH /api/user/profile", () => {
@@ -204,6 +230,32 @@ describe("PATCH /api/user/onboarding", () => {
       .expect(200);
 
     expect(res.body.success).toBe(true);
+  });
+
+  it("accepts narrativeCompetencies and persists all five fields", async () => {
+    const { token, email } = await seedUser(app);
+    emails.push(email);
+
+    const narrativeCompetencies = {
+      choiceAgency: 4,
+      socialContext: 3,
+      selfEventConnections: 5,
+      nonLinearPathways: 2,
+      narrativeDevelopment: 4,
+    };
+
+    await request(app)
+      .patch("/api/user/onboarding")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ narrativeCompetencies })
+      .expect(200);
+
+    const res = await request(app)
+      .get("/api/user/onboarding")
+      .set("Authorization", `Bearer ${token}`)
+      .expect(200);
+
+    expect(res.body.data.narrativeCompetencies).toMatchObject(narrativeCompetencies);
   });
 
   it("supports partial / incremental saves", async () => {

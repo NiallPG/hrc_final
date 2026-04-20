@@ -24,6 +24,14 @@ export interface IUserSettings {
   highContrast: boolean;
 }
 
+export interface INarrativeCompetencies {
+  choiceAgency: number;
+  socialContext: number;
+  selfEventConnections: number;
+  nonLinearPathways: number;
+  narrativeDevelopment: number;
+}
+
 export interface IOnboardingProfile {
   profession?: string;
   role?: string;
@@ -35,6 +43,7 @@ export interface IOnboardingProfile {
   challengeDescription?: string;
   comfortLevel: number;
   priorExperience?: "none" | "some_reading" | "workshops" | "coaching" | "extensive";
+  narrativeCompetencies: INarrativeCompetencies;
   completedAt?: Date;
   skippedAt?: Date;
   currentStep: number;
@@ -173,6 +182,17 @@ const personalityProfileSchema = new Schema<IPersonalityProfile>(
   { _id: false }
 );
 
+const narrativeCompetenciesSchema = new Schema<INarrativeCompetencies>(
+  {
+    choiceAgency: { type: Number, min: 0, max: 5, default: 0 },
+    socialContext: { type: Number, min: 0, max: 5, default: 0 },
+    selfEventConnections: { type: Number, min: 0, max: 5, default: 0 },
+    nonLinearPathways: { type: Number, min: 0, max: 5, default: 0 },
+    narrativeDevelopment: { type: Number, min: 0, max: 5, default: 0 },
+  },
+  { _id: false }
+);
+
 const onboardingSchema = new Schema<IOnboardingProfile>(
   {
     profession: { type: String, trim: true },
@@ -187,6 +207,10 @@ const onboardingSchema = new Schema<IOnboardingProfile>(
     priorExperience: {
       type: String,
       enum: ["none", "some_reading", "workshops", "coaching", "extensive"],
+    },
+    narrativeCompetencies: {
+      type: narrativeCompetenciesSchema,
+      default: () => ({}),
     },
     completedAt: { type: Date },
     skippedAt: { type: Date },

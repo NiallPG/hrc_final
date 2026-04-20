@@ -39,7 +39,7 @@ import PersonalityProfileCard from '../components/PersonalityProfileCard';
 import { COLORS, SPACING, FONTS, BORDER_RADIUS, SHADOWS } from '../config';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
-const TOTAL_STEPS = 6;
+const TOTAL_STEPS = 7;
 
 // ─── Data Constants ────────────────────────────────────────────────
 
@@ -93,6 +93,47 @@ const PRIOR_EXPERIENCE_OPTIONS = [
   { value: 'workshops', label: 'Attended workshops', icon: 'easel-outline' },
   { value: 'coaching', label: 'Had professional coaching', icon: 'person-outline' },
   { value: 'extensive', label: 'Extensive training', icon: 'school-outline' },
+];
+
+const NARRATIVE_COMPETENCIES = [
+  {
+    key: 'choiceAgency',
+    title: 'Choice & Agency',
+    prompt: 'I believe I can choose how to respond and shape my work and life.',
+    icon: 'compass-outline',
+  },
+  {
+    key: 'socialContext',
+    title: 'Social Context',
+    prompt: 'I understand how the context and people around me shape my interactions.',
+    icon: 'people-circle-outline',
+  },
+  {
+    key: 'selfEventConnections',
+    title: 'Self–Event Connections',
+    prompt: 'I reflect on moments in my life to uncover my values and motivations.',
+    icon: 'git-network-outline',
+  },
+  {
+    key: 'nonLinearPathways',
+    title: 'Non-Linear Pathways',
+    prompt: 'I connect lessons from different areas of my life — work, personal, family.',
+    icon: 'shuffle-outline',
+  },
+  {
+    key: 'narrativeDevelopment',
+    title: 'Narrative Development',
+    prompt: 'I can tell a coherent story about who I am and where I am going.',
+    icon: 'book-outline',
+  },
+];
+
+const NARRATIVE_RATING_LABELS = [
+  'Strongly disagree',
+  'Disagree',
+  'Neutral',
+  'Agree',
+  'Strongly agree',
 ];
 
 // ─── Progress Bar ──────────────────────────────────────────────────
@@ -778,9 +819,9 @@ const ComfortScreen = ({ data, onChange, onNext, onBack, onSkip }) => {
           onPress={onNext}
           activeOpacity={0.8}
           accessibilityRole="button"
-          accessibilityLabel="Complete setup"
+          accessibilityLabel="Continue to next step"
         >
-          <Text style={formStyles.primaryBtnText}>Complete Setup</Text>
+          <Text style={formStyles.primaryBtnText}>Continue</Text>
         </TouchableOpacity>
         <TouchableOpacity
           onPress={onSkip}
@@ -842,7 +883,197 @@ const comfortStyles = StyleSheet.create({
   expLabelSelected: { fontWeight: '600', color: COLORS.primary },
 });
 
-// ─── Screen 6: Completion ──────────────────────────────────────────
+// ─── Screen 6: Narrative Self-Assessment ──────────────────────────
+
+const NarrativeScreen = ({ data, onChange, onNext, onBack, onSkip }) => {
+  const competencies = data.narrativeCompetencies || {};
+
+  const handleRate = (key, level) => {
+    onChange({
+      narrativeCompetencies: {
+        ...competencies,
+        [key]: competencies[key] === level ? 0 : level,
+      },
+    });
+  };
+
+  const ratedCount = NARRATIVE_COMPETENCIES.filter(
+    (c) => (competencies[c.key] || 0) > 0
+  ).length;
+
+  return (
+    <ScrollView contentContainerStyle={formStyles.scrollContent} showsVerticalScrollIndicator={false}>
+      <Animated.View entering={FadeInDown.duration(400)}>
+        <Text style={formStyles.headline}>Evaluate your core competencies</Text>
+        <Text style={formStyles.subtext}>
+          Rate how strongly you agree with each statement. This shapes your coaching focus.
+        </Text>
+      </Animated.View>
+
+      <View style={narrativeStyles.list}>
+        {NARRATIVE_COMPETENCIES.map((c, i) => {
+          const value = competencies[c.key] || 0;
+          return (
+            <Animated.View
+              key={c.key}
+              entering={FadeInDown.delay(150 + i * 100).duration(400).springify()}
+              style={narrativeStyles.item}
+            >
+              <View style={narrativeStyles.itemHeader}>
+                <View style={narrativeStyles.itemIcon}>
+                  <Ionicons name={c.icon} size={18} color={COLORS.primary} />
+                </View>
+                <View style={narrativeStyles.itemTitleWrap}>
+                  <Text style={narrativeStyles.itemTitle}>{c.title}</Text>
+                  <Text style={narrativeStyles.itemPrompt}>{c.prompt}</Text>
+                </View>
+              </View>
+              <View
+                style={narrativeStyles.scaleRow}
+                accessibilityRole="radiogroup"
+                accessibilityLabel={`${c.title} agreement, 1 through 5`}
+              >
+                {[1, 2, 3, 4, 5].map((level) => {
+                  const isActive = value === level;
+                  return (
+                    <TouchableOpacity
+                      key={level}
+                      style={[
+                        narrativeStyles.scalePill,
+                        isActive && narrativeStyles.scalePillActive,
+                      ]}
+                      onPress={() => handleRate(c.key, level)}
+                      activeOpacity={0.7}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: isActive }}
+                      accessibilityLabel={`${level}, ${NARRATIVE_RATING_LABELS[level - 1]}`}
+                    >
+                      <Text
+                        style={[
+                          narrativeStyles.scalePillText,
+                          isActive && narrativeStyles.scalePillTextActive,
+                        ]}
+                      >
+                        {level}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+              {value > 0 ? (
+                <Text style={narrativeStyles.scaleLabel}>
+                  {NARRATIVE_RATING_LABELS[value - 1]}
+                </Text>
+              ) : null}
+            </Animated.View>
+          );
+        })}
+      </View>
+
+      <View style={formStyles.footer}>
+        <TouchableOpacity
+          style={formStyles.primaryBtn}
+          onPress={onNext}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityLabel="Complete setup"
+        >
+          <Text style={formStyles.primaryBtnText}>Complete Setup</Text>
+        </TouchableOpacity>
+        {ratedCount > 0 && ratedCount < NARRATIVE_COMPETENCIES.length ? (
+          <Text style={narrativeStyles.progressHint}>
+            {ratedCount} of {NARRATIVE_COMPETENCIES.length} rated — you can skip the rest
+          </Text>
+        ) : null}
+        <TouchableOpacity
+          onPress={onSkip}
+          style={formStyles.skipBtn}
+          accessibilityRole="button"
+          accessibilityLabel="Skip this step"
+        >
+          <Text style={formStyles.skipText}>Skip</Text>
+        </TouchableOpacity>
+      </View>
+    </ScrollView>
+  );
+};
+
+const narrativeStyles = StyleSheet.create({
+  list: { gap: SPACING.md },
+  item: {
+    padding: SPACING.md,
+    borderRadius: BORDER_RADIUS.lg,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.white,
+  },
+  itemHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: SPACING.sm,
+  },
+  itemIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#fef2f2',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: SPACING.sm,
+    marginTop: 2,
+  },
+  itemTitleWrap: { flex: 1 },
+  itemTitle: {
+    fontSize: FONTS.sizes.md,
+    fontWeight: '700',
+    color: COLORS.text.primary,
+    marginBottom: 2,
+  },
+  itemPrompt: {
+    fontSize: FONTS.sizes.sm,
+    color: COLORS.text.secondary,
+    lineHeight: 18,
+  },
+  scaleRow: {
+    flexDirection: 'row',
+    gap: SPACING.xs,
+    marginTop: SPACING.xs,
+  },
+  scalePill: {
+    flex: 1,
+    paddingVertical: SPACING.sm,
+    borderRadius: BORDER_RADIUS.md,
+    borderWidth: 1.5,
+    borderColor: COLORS.light,
+    backgroundColor: COLORS.white,
+    alignItems: 'center',
+  },
+  scalePillActive: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  scalePillText: {
+    fontSize: FONTS.sizes.md,
+    fontWeight: '700',
+    color: COLORS.text.primary,
+  },
+  scalePillTextActive: { color: COLORS.white },
+  scaleLabel: {
+    fontSize: FONTS.sizes.xs,
+    color: COLORS.text.secondary,
+    marginTop: SPACING.xs,
+    fontStyle: 'italic',
+    textAlign: 'right',
+  },
+  progressHint: {
+    textAlign: 'center',
+    fontSize: FONTS.sizes.xs,
+    color: COLORS.text.secondary,
+    marginTop: SPACING.sm,
+  },
+});
+
+// ─── Screen 7: Completion ──────────────────────────────────────────
 
 const CompletionScreen = ({ data, onFinish }) => {
   const [personalitySummary, setPersonalitySummary] = useState('');
@@ -903,6 +1134,18 @@ const CompletionScreen = ({ data, onFinish }) => {
 
   const primaryGoalLabel = PRIMARY_GOALS.find(g => g.id === data.primaryGoal)?.label;
 
+  const topCompetency = (() => {
+    const ratings = data.narrativeCompetencies || {};
+    let best = null;
+    for (const c of NARRATIVE_COMPETENCIES) {
+      const v = ratings[c.key] || 0;
+      if (v > 0 && (!best || v > best.value)) {
+        best = { title: c.title, value: v };
+      }
+    }
+    return best;
+  })();
+
   const getSuggestedScenario = () => {
     const situations = data.challengingSituations || [];
     if (situations.includes('Asking for a raise')) return { title: 'Asking for a Raise', desc: 'Practice negotiating your compensation with your manager' };
@@ -927,7 +1170,7 @@ const CompletionScreen = ({ data, onFinish }) => {
         <Text style={completionStyles.subtext}>We've personalized your experience</Text>
       </Animated.View>
 
-      {(data.profession || data.industry || primaryGoalLabel || comfortLabel) && (
+      {(data.profession || data.industry || primaryGoalLabel || comfortLabel || topCompetency) && (
         <Animated.View entering={FadeInDown.delay(600).duration(400)} style={completionStyles.summaryCard}>
           {data.profession && data.industry ? (
             <View style={completionStyles.summaryRow}>
@@ -945,6 +1188,12 @@ const CompletionScreen = ({ data, onFinish }) => {
             <View style={completionStyles.summaryRow}>
               <Ionicons name="speedometer-outline" size={16} color={COLORS.text.secondary} />
               <Text style={completionStyles.summaryText}>Comfort: {comfortLabel}</Text>
+            </View>
+          ) : null}
+          {topCompetency ? (
+            <View style={completionStyles.summaryRow}>
+              <Ionicons name="sparkles-outline" size={16} color={COLORS.text.secondary} />
+              <Text style={completionStyles.summaryText}>Strongest: {topCompetency.title}</Text>
             </View>
           ) : null}
         </Animated.View>
@@ -1103,6 +1352,13 @@ export default function OnboardingPage() {
     challengeDescription: '',
     comfortLevel: 0,
     priorExperience: '',
+    narrativeCompetencies: {
+      choiceAgency: 0,
+      socialContext: 0,
+      selfEventConnections: 0,
+      nonLinearPathways: 0,
+      narrativeDevelopment: 0,
+    },
     userName: user?.name || '',
   });
 
@@ -1128,6 +1384,13 @@ export default function OnboardingPage() {
           challengeDescription: data.challengeDescription || '',
           comfortLevel: data.comfortLevel || 0,
           priorExperience: data.priorExperience || '',
+          narrativeCompetencies: {
+            choiceAgency: data.narrativeCompetencies?.choiceAgency || 0,
+            socialContext: data.narrativeCompetencies?.socialContext || 0,
+            selfEventConnections: data.narrativeCompetencies?.selfEventConnections || 0,
+            nonLinearPathways: data.narrativeCompetencies?.nonLinearPathways || 0,
+            narrativeDevelopment: data.narrativeCompetencies?.narrativeDevelopment || 0,
+          },
           userName: user?.name || '',
         }));
         if (data.currentStep > 1) {
@@ -1165,6 +1428,9 @@ export default function OnboardingPage() {
       if (step >= 5) {
         payload.comfortLevel = formData.comfortLevel;
         payload.priorExperience = formData.priorExperience;
+      }
+      if (step >= 6) {
+        payload.narrativeCompetencies = formData.narrativeCompetencies;
       }
 
       await userAPI.updateOnboarding(payload);
@@ -1222,8 +1488,8 @@ export default function OnboardingPage() {
     router.replace('/home');
   };
 
-  // When step 5 completes (moving to 6), mark complete
-  const handleComfortNext = async () => {
+  // When step 6 (narrative) completes (moving to 7), mark complete
+  const handleNarrativeNext = async () => {
     await handleComplete();
     setDirection('forward');
     setCurrentStep(TOTAL_STEPS);
@@ -1271,11 +1537,19 @@ export default function OnboardingPage() {
         content = (
           <ComfortScreen
             data={formData} onChange={updateFormData}
-            onNext={handleComfortNext} onBack={handleBack} onSkip={handleSkip}
+            onNext={handleNext} onBack={handleBack} onSkip={handleSkip}
           />
         );
         break;
       case 6:
+        content = (
+          <NarrativeScreen
+            data={formData} onChange={updateFormData}
+            onNext={handleNarrativeNext} onBack={handleBack} onSkip={handleSkip}
+          />
+        );
+        break;
+      case 7:
         content = <CompletionScreen data={formData} onFinish={handleFinish} />;
         break;
       default:

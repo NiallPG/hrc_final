@@ -41,6 +41,7 @@ export const getProfile = async (
           communicationGoals: user.onboarding?.communicationGoals,
           challengingSituations: user.onboarding?.challengingSituations,
           comfortLevel: user.onboarding?.comfortLevel,
+          narrativeCompetencies: user.onboarding?.narrativeCompetencies,
         },
       },
     });
@@ -121,6 +122,7 @@ export const updateProfile = async (
           communicationGoals: user.onboarding?.communicationGoals,
           challengingSituations: user.onboarding?.challengingSituations,
           comfortLevel: user.onboarding?.comfortLevel,
+          narrativeCompetencies: user.onboarding?.narrativeCompetencies,
         },
       },
     });
@@ -269,6 +271,7 @@ export const updateOnboarding = async (
       "challengeDescription",
       "comfortLevel",
       "priorExperience",
+      "narrativeCompetencies",
       "currentStep",
     ];
 
@@ -430,6 +433,12 @@ Onboarding data:
 - Challenging situations: ${(onboarding.challengingSituations || []).join(", ") || "none"}
 - Comfort level (1-5): ${onboarding.comfortLevel ?? "not set"}
 - Prior experience: ${onboarding.priorExperience || "not specified"}
+- Narrative competencies self-rating (1-5, 0=unset):
+  - Choice and Agency: ${onboarding.narrativeCompetencies?.choiceAgency ?? 0}
+  - Social Context: ${onboarding.narrativeCompetencies?.socialContext ?? 0}
+  - Self-Event Connections: ${onboarding.narrativeCompetencies?.selfEventConnections ?? 0}
+  - Non-Linear Life Pathways: ${onboarding.narrativeCompetencies?.nonLinearPathways ?? 0}
+  - Narrative Development: ${onboarding.narrativeCompetencies?.narrativeDevelopment ?? 0}
 
 Activity:
 - Total conversations: ${conversationCount}
