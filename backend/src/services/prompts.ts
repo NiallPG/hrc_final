@@ -398,6 +398,18 @@ QUALITY INDICATORS:
 - Poor storytelling: Missing layers; archetype misaligned with audience; no clear intentionality; IGNORES what the other person just said
 ${ragBlock}
 
+COACHING TRANSPARENCY — "WHY THIS WORKS":
+Each suggestion must include a "framework" label and a short "rationale" so the user
+can SEE why each option is being recommended. This is what makes the practice
+educational rather than just suggestion-tapping.
+
+- "framework": Name the SPECIFIC technique this suggestion uses. ${
+    ragContext?.strategies?.length
+      ? `Prefer the named strategies from the RELEVANT COMMUNICATION STRATEGIES section above (e.g. "SBI", "DESC", "BATNA", "Nonviolent Communication") whenever one fits. If none fits, use the leadership archetype name (e.g. "Caregiver archetype") or a known communication concept (e.g. "Active listening", "I-statement", "Open-ended question").`
+      : `Use the leadership archetype name (e.g. "Caregiver archetype", "Hero archetype") or a known communication concept (e.g. "Active listening", "I-statement", "Open-ended question", "Reframing"). Do NOT invent framework names.`
+  }
+- "rationale": ONE sentence (max 25 words) explaining WHY this approach fits THIS moment. Reference what the other person just said or the user's goal. Do not be generic — name the specific signal this responds to.
+
 Return ONLY a JSON object with this format:
 {
   "suggestions": [
@@ -405,6 +417,8 @@ Return ONLY a JSON object with this format:
       "text": "the actual message text that RESPONDS to their last message",
       "archetype": "Caregiver/Hero/Sage/etc",
       "description": "Brief 3-5 word description of the strategic approach",
+      "framework": "SBI / DESC / BATNA / Caregiver archetype / Open-ended question / etc.",
+      "rationale": "One sentence explaining WHY this approach fits this specific moment.",
       "storytellingLayer": "How this responds to what they said + integrates P-C-F"
     }
   ]
@@ -869,6 +883,44 @@ Return ONLY a JSON object with this exact format:
     "flowProcess": <number 1-10 for overall Flow Process execution>,
     "behaviorOverTime": <number 1-10 for developmental sophistication>
   }
+}`;
+}
+
+/**
+ * Generate prompt for extracting structured scenario context from natural language.
+ * Used by the Quick Setup flow in the scenario creation modal.
+ * Returns a JSON object matching the IContext shape plus a generated title.
+ */
+export function getScenarioExtractionPrompt(description: string): string {
+  return `You are helping a user set up a communication-practice scenario. They described their situation in plain language. Extract structured fields from their description.
+
+User's description:
+"${description}"
+
+Extract the following fields. Use ONLY information explicitly stated or strongly implied in the description — do not invent details:
+
+- title: A short, memorable scenario name (4-8 words, e.g. "Asking Manager Sarah for a Raise"). Derive it from the core goal and person mentioned.
+- place: Where the conversation will happen (e.g. "Manager's office", "Coffee shop"). If not mentioned, leave blank.
+- person: The name of the other person (e.g. "Sarah"). If only a role is mentioned (e.g. "my manager"), use that as a name placeholder.
+- personRole: Their role or relationship to the user (e.g. "Direct manager", "Team lead", "HR partner"). If not mentioned, leave blank.
+- reason: Why the user wants to have this conversation — the background and motivation (1-2 sentences max).
+- goal: What the user hopes to achieve — the desired outcome (1-2 sentences max).
+- additionalInfo: Any extra context the user mentioned (relationship dynamics, emotional state, constraints). If not mentioned, leave blank.
+
+Rules:
+- Never fabricate details not in the description.
+- "reason" should capture the WHY (context/motivation), "goal" should capture the WHAT (desired outcome).
+- If the description is too vague to extract a field, leave it as an empty string.
+
+Return ONLY a JSON object with this exact format:
+{
+  "title": "...",
+  "place": "...",
+  "person": "...",
+  "personRole": "...",
+  "reason": "...",
+  "goal": "...",
+  "additionalInfo": "..."
 }`;
 }
 

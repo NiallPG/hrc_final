@@ -116,6 +116,10 @@ export const conversationAPI = {
   create: async (data) => {
     return apiClient.post(API_ENDPOINTS.CONVERSATIONS.BASE, data);
   },
+
+  extractContext: async (description) => {
+    return apiClient.post(API_ENDPOINTS.CONVERSATIONS.EXTRACT_CONTEXT, { description });
+  },
   
   getAll: async () => {
     return apiClient.get(API_ENDPOINTS.CONVERSATIONS.BASE);
@@ -135,7 +139,11 @@ export const conversationAPI = {
       isCustomMessage,
     });
   },
-  
+
+  nextSuggestions: async (id) => {
+    return apiClient.post(API_ENDPOINTS.CONVERSATIONS.NEXT_SUGGESTIONS(id));
+  },
+
   getFeedback: async (id, message) => {
     return apiClient.post(API_ENDPOINTS.CONVERSATIONS.FEEDBACK(id), {
       message,

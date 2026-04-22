@@ -27,8 +27,10 @@ export const API_ENDPOINTS = {
   },
   CONVERSATIONS: {
     BASE: "/conversations",
+    EXTRACT_CONTEXT: "/conversations/extract-context",
     START: (id) => `/conversations/${id}/start`,
     RESPOND: (id) => `/conversations/${id}/respond`,
+    NEXT_SUGGESTIONS: (id) => `/conversations/${id}/next-suggestions`,
     FEEDBACK: (id) => `/conversations/${id}/feedback`,
     COMPLETE: (id) => `/conversations/${id}/complete`,
     BY_ID: (id) => `/conversations/${id}`,

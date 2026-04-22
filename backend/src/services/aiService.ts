@@ -23,6 +23,7 @@ import {
   getOtherPersonResponsePrompt,
   getConversationAnalysisPrompt,
   getConversationComparisonPrompt,
+  getScenarioExtractionPrompt,
 } from "./prompts";
 import type { CoachingContext } from "./vectorService";
 
@@ -67,6 +68,8 @@ interface SuggestionItem {
   text: string;
   archetype: string; // Leadership archetype (Caregiver, Hero, Sage, etc.)
   description: string;
+  framework?: string; // Named technique grounding the suggestion (e.g. "SBI", "BATNA", "Open-ended question")
+  rationale?: string; // One-sentence "why this works" explanation surfaced in the UI
   storytellingLayer?: string; // How it integrates P-C-F layers
 }
 
@@ -350,6 +353,46 @@ export const generateConversationAnalysis = async (
     console.error("Error generating conversation analysis:", error);
     if (error instanceof AIResponseParseError) throw error;
     throw new Error(`Failed to generate analysis: ${error.message}`);
+  }
+};
+
+export interface ExtractedScenario {
+  title: string;
+  place: string;
+  person: string;
+  personRole: string;
+  reason: string;
+  goal: string;
+  additionalInfo: string;
+}
+
+/**
+ * Extract structured scenario context from a plain-language user description.
+ * Used by the Quick Setup flow — gpt-4o-mini extracts IContext fields + a title.
+ */
+export const extractScenarioContext = async (
+  description: string
+): Promise<ExtractedScenario> => {
+  try {
+    const prompt = getScenarioExtractionPrompt(description);
+
+    const completion = await getOpenAIClient().chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [{ role: "user", content: prompt }],
+      temperature: 0.2, // Low temperature — we want consistent, accurate extraction
+      response_format: { type: "json_object" },
+    });
+
+    const response = completion.choices[0].message.content;
+    if (!response) {
+      throw new Error("No response from OpenAI");
+    }
+
+    return parseAIJson<ExtractedScenario>(response, "extractScenarioContext");
+  } catch (error: any) {
+    console.error("Error extracting scenario context:", error);
+    if (error instanceof AIResponseParseError) throw error;
+    throw new Error(`Failed to extract scenario context: ${error.message}`);
   }
 };
 

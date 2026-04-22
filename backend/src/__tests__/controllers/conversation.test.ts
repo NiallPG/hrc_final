@@ -238,7 +238,7 @@ describe("GET /api/conversations/:id (getById)", () => {
 });
 
 describe("POST /api/conversations/:id/start", () => {
-  it("sets status to active and returns suggestions", async () => {
+  it("sets status to active (suggestions fetched separately via /next-suggestions)", async () => {
     const { token, email } = await seedUser(app);
     emails.push(email);
 
@@ -251,7 +251,9 @@ describe("POST /api/conversations/:id/start", () => {
 
     expect(res.body.success).toBe(true);
     expect(res.body.data.conversation.status).toBe("active");
-    expect(res.body.data.suggestions).toBeInstanceOf(Array);
+    // Phase 1: /start no longer returns suggestions — it just flips status.
+    // Suggestions are fetched in parallel via POST /:id/next-suggestions.
+    expect(res.body.data.suggestions).toBeUndefined();
   });
 
   it("returns 404 for non-existent conversation", async () => {
@@ -267,21 +269,19 @@ describe("POST /api/conversations/:id/start", () => {
 });
 
 describe("POST /api/conversations/:id/respond", () => {
-  it("adds user + other messages and returns nextSuggestions", async () => {
+  it("adds user + other messages and returns the other person's response", async () => {
     const { token, email } = await seedUser(app);
     emails.push(email);
 
     const conv = await seedConversation(app, token);
     await request(app).post(`/api/conversations/${conv._id}/start`).set("Authorization", `Bearer ${token}`);
 
-    // Mock: first call returns other-person response, second returns suggestions
-    mockCreate
-      .mockResolvedValueOnce({
-        choices: [{ message: { content: JSON.stringify({ response: "That makes sense." }) } }],
-      })
-      .mockResolvedValueOnce({
-        choices: [{ message: { content: JSON.stringify({ suggestions: [{ text: "Next suggestion", archetype: "Sage", description: "desc" }] }) } }],
-      });
+    // Phase 1: /respond no longer triggers a suggestions call — it only
+    // generates the other person's reply. Suggestions are now fetched
+    // separately via /:id/next-suggestions.
+    mockCreate.mockResolvedValueOnce({
+      choices: [{ message: { content: JSON.stringify({ response: "That makes sense." }) } }],
+    });
 
     const res = await request(app)
       .post(`/api/conversations/${conv._id}/respond`)
@@ -291,7 +291,7 @@ describe("POST /api/conversations/:id/respond", () => {
 
     expect(res.body.success).toBe(true);
     expect(res.body.data.otherPersonResponse).toBeDefined();
-    expect(res.body.data.nextSuggestions).toBeInstanceOf(Array);
+    expect(res.body.data.nextSuggestions).toBeUndefined();
     expect(res.body.data.conversation.messages.length).toBeGreaterThanOrEqual(2);
   });
 
@@ -308,6 +308,68 @@ describe("POST /api/conversations/:id/respond", () => {
       .expect(400);
 
     expect(res.body.success).toBe(false);
+  });
+});
+
+describe("POST /api/conversations/:id/next-suggestions", () => {
+  it("returns suggestions for the current conversation state", async () => {
+    const { token, email } = await seedUser(app);
+    emails.push(email);
+
+    const conv = await seedConversation(app, token);
+    await request(app).post(`/api/conversations/${conv._id}/start`).set("Authorization", `Bearer ${token}`);
+
+    mockCreate.mockResolvedValueOnce({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              suggestions: [
+                {
+                  text: "What outcome would feel like a win for you?",
+                  archetype: "Sage",
+                  description: "Open the door to their goals",
+                  framework: "Open-ended question",
+                  rationale: "Invites the other person to surface priorities you can build on.",
+                },
+              ],
+            }),
+          },
+        },
+      ],
+    });
+
+    const res = await request(app)
+      .post(`/api/conversations/${conv._id}/next-suggestions`)
+      .set("Authorization", `Bearer ${token}`)
+      .expect(200);
+
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.suggestions).toBeInstanceOf(Array);
+    expect(res.body.data.suggestions.length).toBeGreaterThan(0);
+    expect(res.body.data.suggestions[0]).toHaveProperty("text");
+    expect(res.body.data.suggestions[0]).toHaveProperty("archetype");
+  });
+
+  it("returns 404 for non-existent conversation", async () => {
+    const { token, email } = await seedUser(app);
+    emails.push(email);
+
+    const fakeId = new mongoose.Types.ObjectId().toString();
+    await request(app)
+      .post(`/api/conversations/${fakeId}/next-suggestions`)
+      .set("Authorization", `Bearer ${token}`)
+      .expect(404);
+  });
+
+  it("returns 400 for an invalid id", async () => {
+    const { token, email } = await seedUser(app);
+    emails.push(email);
+
+    await request(app)
+      .post(`/api/conversations/not-a-valid-id/next-suggestions`)
+      .set("Authorization", `Bearer ${token}`)
+      .expect(400);
   });
 });
 

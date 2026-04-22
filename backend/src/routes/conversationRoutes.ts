@@ -3,6 +3,7 @@ import {
   createConversation,
   startConversation,
   submitUserResponse,
+  getNextSuggestions,
   getCustomMessageFeedback,
   getUserConversations,
   getConversationById,
@@ -14,6 +15,7 @@ import {
   addConversationNotes,
   addConversationRating,
   compareConversations,
+  extractContext,
 } from "../controllers/conversationController";
 import { protect } from "../middleware/auth";
 import {
@@ -28,6 +30,9 @@ router.use(protect);
 
 // Compare two conversations for progress tracking
 router.post("/compare", compareConversations);
+
+// Extract structured context from a plain-language scenario description (Quick Setup)
+router.post("/extract-context", extractContext);
 
 // Create a new conversation
 router.post("/", createConversation);
@@ -46,6 +51,11 @@ router.post("/:id/start", startConversation);
 
 // Submit user's response and get AI reply
 router.post("/:id/respond", conversationRespondLimiter, submitUserResponse);
+
+// Get the user's next-turn suggestions for the current conversation state.
+// Split out from /start and /respond so suggestions can stream in after the
+// AI's reply renders.
+router.post("/:id/next-suggestions", getNextSuggestions);
 
 // Get feedback on a custom message
 router.post("/:id/feedback", getCustomMessageFeedback);

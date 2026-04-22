@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -31,8 +31,14 @@ export default function ConversationScreen() {
   const [suggestions, setSuggestions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  // True while POST /next-suggestions is in-flight — only fired on explicit "Need ideas?" tap.
+  const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+  // Whether the suggestion carousel tray is expanded (user tapped "Need ideas?")
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  // Visible error state. { message, retry, dismissable } | null. Replaces silent mock fallbacks.
+  const [errorBanner, setErrorBanner] = useState(null);
   const [customMessage, setCustomMessage] = useState('');
-  const [showCustomInput, setShowCustomInput] = useState(false);
+  const inputRef = useRef(null);
   const [feedbackModal, setFeedbackModal] = useState({
     visible: false,
     feedback: '',
@@ -82,37 +88,58 @@ export default function ConversationScreen() {
     }
   }, [conversation?.messages]);
 
+  // Fetch the next-turn suggestions for the current conversation state.
+  // Fired in the background after /start and /respond so the AI message
+  // can render immediately and suggestions catch up a beat later.
+  const fetchSuggestions = async () => {
+    setLoadingSuggestions(true);
+    try {
+      const response = await conversationAPI.nextSuggestions(id);
+      if (response.success) {
+        setSuggestions(response.data.suggestions || []);
+      } else {
+        setSuggestions([]);
+        setErrorBanner({
+          message: response.message || "Couldn't load suggestions.",
+          retry: () => fetchSuggestions(),
+          dismissable: true,
+        });
+      }
+    } catch (error) {
+      setSuggestions([]);
+      setErrorBanner({
+        message:
+          error.message ||
+          'Suggestions are offline. You can still write your own message.',
+        retry: () => fetchSuggestions(),
+        dismissable: true,
+      });
+    } finally {
+      setLoadingSuggestions(false);
+    }
+  };
+
   const loadConversation = async () => {
     try {
       setLoading(true);
+      setErrorBanner(null);
       const response = await conversationAPI.getById(id);
       if (response.success) {
         setConversation(response.data);
         if (response.data.status === 'draft') {
           await startConversation();
-        } else if (response.data.status === 'active') {
-          await loadSuggestions();
         }
+        // No auto-fetch of suggestions — user asks for them via "Need ideas?"
       }
     } catch (error) {
-      console.log('Failed to load conversation, using mock data:', error.message);
-      const mockConversation = {
-        _id: id,
-        title: 'Practice Scenario (Mock)',
-        status: 'active',
-        context: {
-          place: "Manager's office",
-          person: 'Your Manager',
-          personRole: 'Direct Supervisor',
-          goal: 'Request a salary increase',
-          reason: 'You have been exceeding targets',
-        },
-        messages: [],
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-      setConversation(mockConversation);
-      setSuggestions(getMockSuggestions());
+      console.error('Failed to load conversation:', error);
+      setErrorBanner({
+        message:
+          error.message ||
+          "Couldn't load this conversation. Check that the backend is running.",
+        retry: () => loadConversation(),
+        dismissable: false,
+      });
     } finally {
       setLoading(false);
     }
@@ -120,53 +147,28 @@ export default function ConversationScreen() {
 
   const startConversation = async () => {
     try {
+      setErrorBanner(null);
       const response = await conversationAPI.start(id);
       if (response.success) {
         setConversation(response.data.conversation);
-        setSuggestions(response.data.suggestions || []);
+        // No auto-fetch — suggestions are on demand only
       }
     } catch (error) {
-      console.log('Using mock suggestions due to API error:', error.message);
-      setSuggestions(getMockSuggestions());
+      console.error('Failed to start conversation:', error);
+      setErrorBanner({
+        message:
+          error.message ||
+          "Couldn't start the conversation. The AI service may be offline.",
+        retry: () => startConversation(),
+        dismissable: false,
+      });
     }
-  };
-
-  const loadSuggestions = async () => {
-    setSuggestions(getMockSuggestions());
-  };
-
-  const getMockSuggestions = () => {
-    return [
-      {
-        text: "I'd like to discuss my performance and compensation. Do you have time for a quick conversation?",
-        tone: 'Professional',
-        description: 'Formal and structured',
-      },
-      {
-        text: 'Hey, I was hoping we could chat about how things have been going and maybe talk about my role.',
-        tone: 'Friendly',
-        description: 'Warm and approachable',
-      },
-      {
-        text: "I want to talk about a raise. Based on my recent contributions, I believe I've earned it.",
-        tone: 'Direct',
-        description: 'Clear and to the point',
-      },
-      {
-        text: "I appreciate all the opportunities here. I'd like to explore if there's room to discuss my compensation given my expanded responsibilities.",
-        tone: 'Diplomatic',
-        description: 'Tactful and considerate',
-      },
-      {
-        text: "I've exceeded my targets consistently this year. I'm here to discuss fair compensation for my contributions.",
-        tone: 'Assertive',
-        description: 'Confident and evidence-based',
-      },
-    ];
   };
 
   const handleSuggestionSelect = async (suggestion) => {
     const messageText = typeof suggestion === 'object' ? suggestion.text : suggestion;
+    // Populate the input with the suggestion text, then send it as custom (typed)
+    setCustomMessage(messageText);
     await sendMessage(messageText, false);
   };
 
@@ -176,79 +178,87 @@ export default function ConversationScreen() {
       return;
     }
     await sendMessage(customMessage, true);
-    setCustomMessage('');
-    setShowCustomInput(false);
+    // sendMessage clears customMessage on success
   };
+
+  // "Need ideas?" handler — fetch suggestions lazily and show the tray
+  const handleNeedIdeas = useCallback(async () => {
+    setShowSuggestions(true);
+    if (suggestions.length === 0 && !loadingSuggestions) {
+      await fetchSuggestions();
+    }
+  }, [suggestions.length, loadingSuggestions]);
 
   const handleGetFeedback = async () => {
     if (!customMessage.trim()) {
       Alert.alert('Empty Message', 'Please enter a message to get feedback');
       return;
     }
+    const messageForFeedback = customMessage;
     try {
       setSending(true);
-      const response = await conversationAPI.getFeedback(id, customMessage);
+      setErrorBanner(null);
+      const response = await conversationAPI.getFeedback(id, messageForFeedback);
       if (response.success) {
         setFeedbackModal({
           visible: true,
           feedback: response.data.feedback,
           improvedSuggestions: response.data.improvedSuggestions || [],
         });
+      } else {
+        setErrorBanner({
+          message: response.message || "Couldn't generate feedback right now.",
+          retry: () => handleGetFeedback(),
+          dismissable: true,
+        });
       }
     } catch (error) {
-      console.log('API error, using mock feedback:', error.message);
-      setFeedbackModal({
-        visible: true,
-        feedback:
-          "Good start! Your message is clear, but it could be more specific. Consider adding concrete examples of your achievements and the value you've brought to the team. Also, timing is important - choose a moment when your manager isn't rushed.",
-        improvedSuggestions: [
-          {
-            text: "I'd like to schedule a time to discuss my compensation. I've consistently exceeded my targets by 20% and taken on the Smith account successfully.",
-            tone: 'Professional',
-            description: 'Data-driven and formal',
-          },
-          {
-            text: "Can we chat about my role? I'm proud of what I've accomplished lately and wanted to talk about next steps, including compensation.",
-            tone: 'Friendly',
-            description: 'Warm with achievements',
-          },
-          {
-            text: "I've delivered strong results this quarter. Let's discuss fair compensation for my contributions.",
-            tone: 'Direct',
-            description: 'Brief and confident',
-          },
-        ],
+      console.error('Failed to get feedback:', error);
+      setErrorBanner({
+        message:
+          error.message ||
+          "Couldn't generate feedback. AI service may be offline.",
+        retry: () => handleGetFeedback(),
+        dismissable: true,
       });
     } finally {
       setSending(false);
     }
   };
 
+  // Returns true on success, false on failure so callers can decide whether
+  // to clear the input field.
   const sendMessage = async (message, isCustom) => {
+    setSending(true);
+    setErrorBanner(null);
+    // Collapse suggestion tray and clear stale suggestions after every send.
+    setSuggestions([]);
+    setShowSuggestions(false);
     try {
-      setSending(true);
       const response = await conversationAPI.respond(id, message, isCustom);
       if (response.success) {
         setConversation(response.data.conversation);
-        setSuggestions(response.data.nextSuggestions || []);
+        setCustomMessage('');
+        // Suggestions are on-demand only — user taps "Need ideas?" to fetch them.
+        return true;
       }
+      // Preserve typed text on failure so user doesn't have to retype.
+      setErrorBanner({
+        message: response.message || "Couldn't send your message.",
+        retry: () => sendMessage(message, isCustom),
+        dismissable: true,
+      });
+      return false;
     } catch (error) {
-      console.log('API error, using mock flow:', error.message);
-      const newUserMessage = {
-        role: 'user',
-        content: message,
-        timestamp: new Date().toISOString(),
-      };
-      const newOtherMessage = {
-        role: 'other',
-        content: "That's interesting. Tell me more about what you're thinking.",
-        timestamp: new Date().toISOString(),
-      };
-      setConversation((prev) => ({
-        ...prev,
-        messages: [...(prev?.messages || []), newUserMessage, newOtherMessage],
-      }));
-      setSuggestions(getMockSuggestions());
+      console.error('Failed to send message:', error);
+      setErrorBanner({
+        message:
+          error.message ||
+          "AI service is offline — your message wasn't sent. Try again?",
+        retry: () => sendMessage(message, isCustom),
+        dismissable: true,
+      });
+      return false;
     } finally {
       setSending(false);
     }
@@ -386,6 +396,42 @@ export default function ConversationScreen() {
         )}
       </View>
 
+      {/* ── Error banner (visible only when AI/network failed) ── */}
+      {errorBanner && (
+        <View style={styles.errorBanner}>
+          <Ionicons
+            name="cloud-offline-outline"
+            size={16}
+            color={COLORS.error}
+            style={{ marginRight: SPACING.xs }}
+          />
+          <Text style={styles.errorBannerText} numberOfLines={2}>
+            {errorBanner.message}
+          </Text>
+          {errorBanner.retry && (
+            <TouchableOpacity
+              onPress={() => {
+                const fn = errorBanner.retry;
+                setErrorBanner(null);
+                fn();
+              }}
+              style={styles.errorBannerBtn}
+            >
+              <Text style={styles.errorBannerBtnText}>Retry</Text>
+            </TouchableOpacity>
+          )}
+          {errorBanner.dismissable && (
+            <TouchableOpacity
+              onPress={() => setErrorBanner(null)}
+              style={styles.errorBannerDismiss}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Ionicons name="close" size={16} color={COLORS.error} />
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+
       {/* ── Compact context pill ── */}
       <View style={styles.contextBar}>
         <View style={styles.contextPill}>
@@ -417,8 +463,9 @@ export default function ConversationScreen() {
             </View>
             <Text style={styles.welcomeTitle}>Ready to Practice!</Text>
             <Text style={styles.welcomeSubtitle}>
-              Swipe through the suggested approaches below and tap one to start the conversation —
-              or write your own message.
+              Type your opening line below and hit Send — or tap{' '}
+              <Text style={{ fontStyle: 'italic' }}>Need ideas?</Text>
+              {' '}if you'd like AI-suggested approaches first.
             </Text>
           </View>
         ) : (
@@ -429,98 +476,108 @@ export default function ConversationScreen() {
         {sending && renderTypingIndicator()}
       </ScrollView>
 
-      {/* ── Bottom bar: suggestions / custom input ── */}
+      {/* ── Bottom bar ── */}
       {isCompleted ? (
         <View style={styles.completedBanner}>
           <Ionicons name="checkmark-circle" size={18} color={COLORS.success} />
           <Text style={styles.completedText}>
-            Session complete — check Reflect for insights!
+            Session complete — head to Reflect for your full analysis.
           </Text>
         </View>
-      ) : showCustomInput ? (
-        /* Custom input mode */
+      ) : (
         <View style={styles.bottomBar}>
+          {/* Primary: text input + Send */}
           <View style={styles.inputRow}>
             <TextInput
+              ref={inputRef}
               style={styles.textInput}
-              placeholder="Type your message..."
+              placeholder="Type your message…"
               value={customMessage}
               onChangeText={setCustomMessage}
               placeholderTextColor={COLORS.text.light}
               multiline
               maxLength={500}
+              editable={!sending}
             />
-          </View>
-          <View style={styles.inputActions}>
-            <TouchableOpacity
-              onPress={() => {
-                setShowCustomInput(false);
-                setCustomMessage('');
-              }}
-              style={styles.inputActionBtn}
-            >
-              <Ionicons name="close-circle-outline" size={18} color={COLORS.text.secondary} />
-              <Text style={styles.inputActionLabel}>Cancel</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              onPress={handleGetFeedback}
-              style={[styles.inputActionBtn, styles.feedbackBtn]}
-              disabled={sending || !customMessage.trim()}
-            >
-              <Ionicons name="sparkles-outline" size={16} color={COLORS.dark} />
-              <Text style={[styles.inputActionLabel, { color: COLORS.dark, fontWeight: '700' }]}>
-                Feedback
-              </Text>
-            </TouchableOpacity>
             <TouchableOpacity
               onPress={handleCustomMessageSend}
-              style={[styles.inputActionBtn, styles.sendBtn]}
+              style={[styles.sendIconBtn, (!customMessage.trim() || sending) && styles.sendIconBtnDisabled]}
               disabled={sending || !customMessage.trim()}
+              activeOpacity={0.75}
             >
-              <Ionicons name="send" size={16} color={COLORS.white} />
-              <Text style={[styles.inputActionLabel, { color: COLORS.white, fontWeight: '700' }]}>
-                Send
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      ) : (
-        /* Suggestion carousel mode */
-        <View style={styles.bottomBar}>
-          <View style={styles.suggestionsHeader}>
-            <View style={styles.suggestionsLabelRow}>
-              <Ionicons name="bulb-outline" size={16} color={COLORS.secondary} />
-              <Text style={styles.suggestionsLabel}>
-                {hasMessages ? 'Your Next Move' : 'Choose Your Approach'}
-              </Text>
-            </View>
-            <TouchableOpacity
-              style={styles.writeOwnBtn}
-              onPress={() => setShowCustomInput(true)}
-              disabled={sending}
-            >
-              <Ionicons name="create-outline" size={16} color={COLORS.primary} />
-              <Text style={styles.writeOwnText}>Write own</Text>
+              {sending ? (
+                <ActivityIndicator size="small" color={COLORS.white} />
+              ) : (
+                <Ionicons name="send" size={18} color={COLORS.white} />
+              )}
             </TouchableOpacity>
           </View>
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.carouselContent}
-            decelerationRate="fast"
-            snapToInterval={SCREEN_WIDTH * 0.72 + SPACING.sm}
-            snapToAlignment="start"
-          >
-            {suggestions.map((suggestion, index) => (
-              <SuggestionCard
-                key={index}
-                suggestion={suggestion}
-                onPress={() => handleSuggestionSelect(suggestion)}
-                disabled={sending}
+          {/* Secondary row: Feedback + Need ideas */}
+          <View style={styles.secondaryRow}>
+            <TouchableOpacity
+              onPress={handleGetFeedback}
+              style={styles.secondaryBtn}
+              disabled={sending || !customMessage.trim()}
+            >
+              <Ionicons name="sparkles-outline" size={14} color={customMessage.trim() ? COLORS.secondary : COLORS.text.light} />
+              <Text style={[styles.secondaryBtnText, !customMessage.trim() && styles.secondaryBtnDisabled]}>
+                Feedback
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={showSuggestions ? () => setShowSuggestions(false) : handleNeedIdeas}
+              style={styles.secondaryBtn}
+              disabled={sending}
+            >
+              <Ionicons
+                name={showSuggestions ? 'chevron-down' : 'bulb-outline'}
+                size={14}
+                color={COLORS.primary}
               />
-            ))}
-          </ScrollView>
+              <Text style={styles.needIdeasText}>
+                {showSuggestions ? 'Hide ideas' : 'Need ideas?'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Lazy suggestion carousel — only shown when user asks */}
+          {showSuggestions && (
+            <View style={styles.suggestionsDrawer}>
+              {loadingSuggestions && suggestions.length === 0 ? (
+                <View style={styles.suggestionsLoading}>
+                  <ActivityIndicator size="small" color={COLORS.primary} />
+                  <Text style={styles.suggestionsLoadingText}>Generating ideas…</Text>
+                </View>
+              ) : suggestions.length === 0 ? (
+                <View style={styles.suggestionsLoading}>
+                  <Ionicons name="alert-circle-outline" size={16} color={COLORS.text.light} />
+                  <Text style={styles.suggestionsLoadingText}>
+                    No suggestions available — try writing your own above.
+                  </Text>
+                </View>
+              ) : (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.carouselContent}
+                  decelerationRate="fast"
+                  snapToInterval={SCREEN_WIDTH * 0.72 + SPACING.sm}
+                  snapToAlignment="start"
+                >
+                  {suggestions.map((suggestion, index) => (
+                    <SuggestionCard
+                      key={index}
+                      suggestion={suggestion}
+                      onPress={() => handleSuggestionSelect(suggestion)}
+                      disabled={sending}
+                    />
+                  ))}
+                </ScrollView>
+              )}
+            </View>
+          )}
         </View>
       )}
 
@@ -589,36 +646,33 @@ export default function ConversationScreen() {
             </View>
             <Text style={[styles.modalTitle, { color: COLORS.success }]}>Great Job!</Text>
             <Text style={styles.modalMessage}>
-              Your practice session is complete. Check out your reflective insights!
+              Your practice session is complete. Head to Reflect for your full analysis and insights.
             </Text>
             <View style={styles.modalBtns}>
               <TouchableOpacity
                 style={[styles.modalBtn, styles.modalBtnCancel]}
                 onPress={() => {
                   setSuccessModal({ visible: false });
-                  router.push('/(tabs)/conversations');
-                }}
-              >
-                <Text style={styles.modalBtnCancelText}>View History</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.modalBtn, styles.modalBtnPrimary]}
-                onPress={() => {
-                  setSuccessModal({ visible: false });
                   router.push('/(tabs)/reflect');
                 }}
               >
-                <Text style={styles.modalBtnPrimaryText}>View Insights</Text>
+                <Text style={styles.modalBtnCancelText}>Full Insights</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.modalBtn, styles.modalBtnPrimary]}
+                onPress={() => setSuccessModal({ visible: false })}
+              >
+                <Text style={styles.modalBtnPrimaryText}>Close</Text>
               </TouchableOpacity>
             </View>
             <TouchableOpacity
               style={styles.modalLink}
               onPress={() => {
                 setSuccessModal({ visible: false });
-                router.back();
+                router.push('/(tabs)/conversations');
               }}
             >
-              <Text style={styles.modalLinkText}>Done</Text>
+              <Text style={styles.modalLinkText}>View History</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -812,47 +866,16 @@ const styles = StyleSheet.create({
     paddingTop: SPACING.sm,
     paddingBottom: Platform.OS === 'ios' ? SPACING.lg : SPACING.sm,
   },
-  suggestionsHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.md,
-    marginBottom: SPACING.xs,
-  },
-  suggestionsLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  suggestionsLabel: {
-    fontSize: FONTS.sizes.sm,
-    fontWeight: '700',
-    color: COLORS.text.primary,
-  },
-  writeOwnBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: COLORS.primary + '10',
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: SPACING.xs,
-    borderRadius: BORDER_RADIUS.full,
-  },
-  writeOwnText: {
-    fontSize: FONTS.sizes.xs,
-    color: COLORS.primary,
-    fontWeight: '600',
-  },
-  carouselContent: {
-    paddingHorizontal: SPACING.md,
-    paddingBottom: SPACING.xs,
-  },
 
-  // ── Custom input ──
+  // ── Primary input row ──
   inputRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
     paddingHorizontal: SPACING.md,
+    gap: SPACING.xs,
   },
   textInput: {
+    flex: 1,
     backgroundColor: '#f0f2f5',
     borderRadius: BORDER_RADIUS.lg,
     paddingHorizontal: SPACING.md,
@@ -863,32 +886,107 @@ const styles = StyleSheet.create({
     maxHeight: 100,
     textAlignVertical: 'top',
   },
-  inputActions: {
+  sendIconBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 3,
+  },
+  sendIconBtnDisabled: {
+    backgroundColor: COLORS.primary + '55',
+  },
+
+  // ── Secondary action row ──
+  secondaryRow: {
     flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: SPACING.md,
     marginTop: SPACING.xs,
-    gap: SPACING.xs,
+    gap: SPACING.md,
   },
-  inputActionBtn: {
+  secondaryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: SPACING.xs,
+  },
+  secondaryBtnText: {
+    fontSize: FONTS.sizes.xs,
+    color: COLORS.secondary,
+    fontWeight: '600',
+  },
+  secondaryBtnDisabled: {
+    color: COLORS.text.light,
+  },
+  needIdeasText: {
+    fontSize: FONTS.sizes.xs,
+    color: COLORS.primary,
+    fontWeight: '600',
+  },
+
+  // ── Suggestion drawer (shown on demand) ──
+  suggestionsDrawer: {
+    marginTop: SPACING.xs,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#e4e6eb',
+    paddingTop: SPACING.sm,
+  },
+  carouselContent: {
+    paddingHorizontal: SPACING.md,
+    paddingBottom: SPACING.xs,
+  },
+
+  // ── Error banner (visible offline / failure state) ──
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+    backgroundColor: COLORS.error + '12',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: COLORS.error + '30',
+  },
+  errorBannerText: {
+    flex: 1,
+    fontSize: FONTS.sizes.xs,
+    color: COLORS.error,
+    fontWeight: '600',
+    lineHeight: 16,
+  },
+  errorBannerBtn: {
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: SPACING.xs,
+    borderRadius: BORDER_RADIUS.full,
+    backgroundColor: COLORS.error,
+    marginLeft: SPACING.xs,
+  },
+  errorBannerBtnText: {
+    color: COLORS.white,
+    fontSize: FONTS.sizes.xs,
+    fontWeight: '700',
+  },
+  errorBannerDismiss: {
+    paddingHorizontal: SPACING.xs,
+    paddingVertical: SPACING.xs,
+    marginLeft: 4,
+  },
+
+  // ── Suggestions loading / empty ──
+  suggestionsLoading: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    flex: 1,
-    paddingVertical: SPACING.xs + 4,
-    borderRadius: BORDER_RADIUS.full,
-    backgroundColor: '#f0f2f5',
+    gap: SPACING.xs,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.md,
   },
-  inputActionLabel: {
+  suggestionsLoadingText: {
     fontSize: FONTS.sizes.xs,
-    color: COLORS.text.secondary,
-    fontWeight: '600',
-  },
-  feedbackBtn: {
-    backgroundColor: COLORS.secondary,
-  },
-  sendBtn: {
-    backgroundColor: COLORS.primary,
+    color: COLORS.text.light,
+    fontStyle: 'italic',
   },
 
   // ── Completed banner ──

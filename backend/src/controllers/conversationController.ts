@@ -8,6 +8,7 @@ import {
   generateOtherPersonResponse,
   generateConversationAnalysis,
   generateConversationComparison,
+  extractScenarioContext,
   AIResponseParseError,
 } from "../services/aiService";
 import {
@@ -76,6 +77,47 @@ export function validateMessageInput(message: unknown):
 }
 
 /**
+ * @route   POST /api/conversations/extract-context
+ * @desc    Extract structured scenario fields from a plain-language description.
+ *          Used by the Quick Setup flow in the scenario creation modal.
+ * @access  Private
+ */
+export const extractContext = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { description } = req.body;
+
+    if (!description || typeof description !== "string" || !description.trim()) {
+      res.status(400).json({
+        success: false,
+        message: "A non-empty description is required",
+      });
+      return;
+    }
+
+    if (description.length > 2000) {
+      res.status(400).json({
+        success: false,
+        message: "Description must be 2000 characters or fewer",
+      });
+      return;
+    }
+
+    const extracted = await extractScenarioContext(description.trim());
+
+    res.status(200).json({
+      success: true,
+      data: extracted,
+    });
+  } catch (error: any) {
+    console.error("Error extracting context:", error?.message ?? error);
+    handleOpenAIError(res, error, "Failed to extract scenario context");
+  }
+};
+
+/**
  * @route   POST /api/conversations
  * @desc    Create a new conversation with context
  * @access  Private
@@ -139,7 +181,9 @@ export const createConversation = async (
 
 /**
  * @route   POST /api/conversations/:id/start
- * @desc    Start a conversation and get initial AI suggestions
+ * @desc    Activate a draft conversation. Suggestions are fetched separately
+ *          via POST /:id/next-suggestions so the client can show the
+ *          conversation screen immediately and stream suggestions in.
  * @access  Private
  */
 export const startConversation = async (
@@ -149,7 +193,6 @@ export const startConversation = async (
   try {
     const { id } = req.params;
 
-    // Find conversation
     const conversation = await Conversation.findOne({
       _id: id,
       userId: req.user._id,
@@ -163,11 +206,61 @@ export const startConversation = async (
       return;
     }
 
-    // Update status to active
-    conversation.status = "active";
-    await conversation.save();
+    // Idempotent activation: only flip draft → active.
+    if (conversation.status === "draft") {
+      conversation.status = "active";
+      await conversation.save();
+    }
 
-    // Build personalized context from user onboarding data
+    res.status(200).json({
+      success: true,
+      data: { conversation },
+    });
+  } catch (error: any) {
+    console.error("Error starting conversation:", error?.message ?? error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to start conversation",
+      error: error?.message ?? String(error),
+    });
+  }
+};
+
+/**
+ * @route   POST /api/conversations/:id/next-suggestions
+ * @desc    Generate the user's next-turn suggestions for the current
+ *          conversation state (RAG + LLM). Split out from /start and /respond
+ *          so the AI's reply can render before suggestions are ready.
+ * @access  Private
+ */
+export const getNextSuggestions = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const { id } = req.params;
+
+    if (!isValidObjectId(id)) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid conversation id",
+      });
+      return;
+    }
+
+    const conversation = await Conversation.findOne({
+      _id: id,
+      userId: req.user._id,
+    });
+
+    if (!conversation) {
+      res.status(404).json({
+        success: false,
+        message: "Conversation not found",
+      });
+      return;
+    }
+
     const userBackground = buildUserBackgroundString(
       req.user?.onboarding,
       req.user?.settings,
@@ -175,11 +268,17 @@ export const startConversation = async (
     );
     const suggestionsCount = req.user?.settings?.suggestionsCount || 4;
 
-    // RAG: fetch LMS strategies + past conversations for contextual coaching
-    const ragQuery = toSearchableText(conversation.title, conversation.context);
+    // Build RAG query from title + context, plus the last few turns if present.
+    const lastExchange = conversation.messages.length > 0
+      ? conversation.messages.slice(-4).map((m) => m.content).join(" ")
+      : "";
+    const ragQuery = `${conversation.title} ${lastExchange} ${toSearchableText(
+      conversation.title,
+      conversation.context
+    )}`.trim();
+
     const ragContext = await getCoachingContext(ragQuery, String(req.user._id));
 
-    // Generate initial suggestions
     const suggestions = await generateUserSuggestions(
       conversation.context,
       conversation.messages,
@@ -190,15 +289,12 @@ export const startConversation = async (
 
     res.status(200).json({
       success: true,
-      data: {
-        conversation,
-        suggestions: suggestions.suggestions,
-      },
+      data: { suggestions: suggestions.suggestions },
     });
   } catch (error: any) {
-    console.error("Error starting conversation:", error?.message ?? error);
+    console.error("Error generating next suggestions:", error?.message ?? error);
     if (error?.response?.data) console.error("OpenAI response:", error.response.data);
-    handleOpenAIError(res, error, "Failed to start conversation");
+    handleOpenAIError(res, error, "Failed to generate suggestions");
   }
 };
 
@@ -254,7 +350,10 @@ export const submitUserResponse = async (
       timestamp: new Date(),
     });
 
-    // Generate other person's response
+    // Generate other person's response — this is the only blocking call
+    // the user is waiting on. RAG + next-suggestions now happen via a
+    // separate POST /:id/next-suggestions request fired by the client
+    // after this returns, so the AI message can render immediately.
     const otherPersonResponse = await generateOtherPersonResponse(
       conversation.context,
       conversation.messages
@@ -269,34 +368,11 @@ export const submitUserResponse = async (
 
     await conversation.save();
 
-    // Build personalized context from user onboarding data
-    const userBackground = buildUserBackgroundString(
-      req.user?.onboarding,
-      req.user?.settings,
-      req.user?.personalityProfile
-    );
-    const suggestionsCount = req.user?.settings?.suggestionsCount || 4;
-
-    // RAG: use last exchange + context for semantic retrieval
-    const lastExchange = conversation.messages.slice(-4).map((m) => m.content).join(" ");
-    const ragQuery = `${conversation.title} ${lastExchange} ${toSearchableText(conversation.title, conversation.context)}`;
-    const ragContext = await getCoachingContext(ragQuery, String(req.user._id));
-
-    // Generate next suggestions for user
-    const nextSuggestions = await generateUserSuggestions(
-      conversation.context,
-      conversation.messages,
-      suggestionsCount,
-      userBackground,
-      ragContext
-    );
-
     res.status(200).json({
       success: true,
       data: {
         conversation,
         otherPersonResponse: otherPersonResponse.response,
-        nextSuggestions: nextSuggestions.suggestions,
       },
     });
   } catch (error: any) {

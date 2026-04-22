@@ -140,8 +140,25 @@ export const removeConversationFromIndex = async (
 /** Namespace for LMS communication strategy documents (shared across users). */
 const LMS_NAMESPACE = "lms-content";
 
-/** Top-K results from each namespace when building coaching context. */
-const RAG_TOP_K = 3;
+/**
+ * Final cap on strategy chunks injected into the coaching prompt, after
+ * deduping by parent framework. Bigger than 1 so the LLM sees range
+ * (e.g. SBI + De-escalation + Opening Script) rather than one framework only.
+ */
+const RAG_STRATEGY_K = 3;
+
+/**
+ * Pre-dedup over-fetch from the lms-content namespace. The namespace stores
+ * many sub-chunks per source framework (BATNA-01, BATNA-02, …); without
+ * over-fetch + dedup we'd often return three sibling chunks of the same
+ * framework and crowd out other relevant strategies. Raise if the corpus
+ * grows enough that 10 candidates is no longer wide enough to surface
+ * 3 distinct frameworks.
+ */
+const RAG_STRATEGY_OVERFETCH = 10;
+
+/** Top-K past conversations to fetch from the user's per-user namespace. */
+const RAG_USER_TOP_K = 3;
 
 export interface CoachingStrategy {
   title: string;
@@ -181,24 +198,39 @@ export const getCoachingContext = async (
     const [strategyResult, conversationResult] = await Promise.all([
       index.namespace(LMS_NAMESPACE).query({
         vector,
-        topK: RAG_TOP_K,
+        topK: RAG_STRATEGY_OVERFETCH,
         includeMetadata: true,
       }),
       index.namespace(userId).query({
         vector,
-        topK: RAG_TOP_K,
+        topK: RAG_USER_TOP_K,
         includeMetadata: true,
       }),
     ]);
 
-    const strategies: CoachingStrategy[] = (strategyResult.matches || [])
-      .filter((m) => m.score != null)
-      .map((m) => ({
+    // Dedup strategy hits by parent framework so the LLM sees diverse
+    // strategies instead of three sibling chunks of the same framework.
+    // Pinecone returns matches sorted by score desc, so the first match
+    // we see for any given parent is the highest-scoring one.
+    const seenParents = new Set<string>();
+    const strategies: CoachingStrategy[] = [];
+    for (const m of strategyResult.matches || []) {
+      if (m.score == null) continue;
+      // parent_id is set on chunked records; for legacy whole-doc records
+      // (no parent_id), fall back to the record id itself so each one is
+      // treated as its own framework.
+      const parentKey =
+        (m.metadata?.parent_id as string | undefined) ?? m.id ?? "";
+      if (seenParents.has(parentKey)) continue;
+      seenParents.add(parentKey);
+      strategies.push({
         title: (m.metadata?.title as string) ?? "Strategy",
         category: m.metadata?.category as string | undefined,
         content: (m.metadata?.content as string) ?? "",
-        score: m.score!,
-      }));
+        score: m.score,
+      });
+      if (strategies.length >= RAG_STRATEGY_K) break;
+    }
 
     const pastConversations: CoachingPastConversation[] = (
       conversationResult.matches || []
